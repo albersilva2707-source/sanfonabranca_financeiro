@@ -198,15 +198,16 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T11: Gerar parcelamento e editar vencimentos
 **Descrição:** criar a tabela `parcelas` e a RPC `gerar_parcelas(brincante, quantidade, primeiro_vencimento)`, permitida só depois do fechamento. As parcelas são mensais, com vencimentos editáveis. A tela fica no detalhe do brincante.
 **Critérios de aceite:**
-- [ ] R$ 170 em 3 parcelas soma exatamente R$ 170 (o centavo de ajuste fica na última)
-- [ ] Gerar parcelas antes do fechamento é recusado
-- [ ] Gestor edita um vencimento; Diretoria só vê
+- [x] R$ 170 em 3 parcelas soma exatamente R$ 170 (o centavo de ajuste fica na última)
+- [x] Gerar parcelas antes do fechamento é recusado
+- [x] Gestor edita um vencimento; Diretoria só vê
 **Verificação:**
-- [ ] Testes da RPC e de RLS
-- [ ] Manual: parcelar um brincante
+- [x] Testes da RPC e de RLS (`parcelas.test.sql`, 29 testes) + integração pela API (rateio aberto: recusa) + testes de tela (`tests/telas/brincante.test.tsx`)
+- [ ] Manual: parcelar um brincante (pendente no celular)
 **Dependências:** T8, T10
-**Arquivos:** `supabase/migrations/0008_parcelas.sql`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`
+**Arquivos:** `supabase/migrations/0008_parcelas.sql`, `src/app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`, `src/lib/parcela.ts`, `src/domain/parcelas.ts` (`valoresDasParcelas`)
 **Tamanho:** M
+**Notas (escolhas, mudar se preciso):** de 1 a 12 parcelas; cada uma = débito ÷ quantidade para baixo, com o ajuste na última (R$ 56,66 + 56,66 + 56,68), igual em SQL e em `valoresDasParcelas` (prévia na tela). Vencimentos mensais contados do primeiro: dia 31 vira o último dia dos meses curtos (31/01 → 28/02 → 31/03). O parcelamento de cada pessoa é gerado **uma vez só** (QFE07): não há "refazer"; se for preciso, entra numa tarefa nova. Recusas: rateio aberto (QFE06), sem figurino no rateio fechado (QFE08), quantidade/data inválidas (22023). Inativo também é parcelado e continua vendo as próprias parcelas. Só o vencimento muda, e só pelo gestor; parcela não é apagada nem tem valor/número alterado, nem com service_role (QFE09). A RPC espera um fechamento em andamento (`for share`) e trava a pessoa (`for update`) contra dois parcelamentos ao mesmo tempo. Acesso à tela: tocar no nome em Figurinos → tipo → "Quem usa" (a lista de brincantes vem na T17). O status das parcelas usa `distribuirNasParcelas` sem créditos até a T12 trazer os lançamentos. Mutações conferidas: tirar a checagem de gestor, a de rateio aberto e o ajuste na última parcela derrubam o pgTAP.
 
 ## T12: Livro-caixa, lançamento de pagamento com baixa automática, e estorno
 **Descrição:** criar a tabela `lancamentos` (tipo, valor_centavos, brincante, criado_por, criado_em, estorno_de, motivo), com trigger que bloqueia UPDATE/DELETE; a view `saldo_brincante`; as RPCs `lancar_pagamento` e `estornar`; a tela Lançar (aba Pagamento); e o pago/restante no detalhe do brincante.

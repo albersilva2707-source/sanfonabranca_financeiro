@@ -1,4 +1,4 @@
-import { distribuirNasParcelas } from '@/domain/parcelas';
+import { distribuirNasParcelas, MAXIMO_PARCELAS, valoresDasParcelas } from '@/domain/parcelas';
 import type { Parcela } from '@/domain/tipos';
 
 const HOJE = '2026-07-15';
@@ -181,5 +181,24 @@ describe('distribuirNasParcelas', () => {
         hoje: '15/07/2026',
       }),
     ).toThrow();
+  });
+});
+
+describe('valoresDasParcelas (igual ao gerar_parcelas do banco)', () => {
+  it('R$ 170 em 3 soma exatamente R$ 170; o centavo de ajuste fica na última', () => {
+    expect(valoresDasParcelas(17000, 3)).toEqual([5666, 5666, 5668]);
+  });
+
+  it('divisão exata e parcela única', () => {
+    expect(valoresDasParcelas(15000, 3)).toEqual([5000, 5000, 5000]);
+    expect(valoresDasParcelas(17000, 1)).toEqual([17000]);
+  });
+
+  it('recusa quantidade fora de 1 a 12 ou maior que o valor em centavos', () => {
+    expect(() => valoresDasParcelas(17000, 0)).toThrow();
+    expect(MAXIMO_PARCELAS).toBe(12);
+    expect(() => valoresDasParcelas(17000, 13)).toThrow();
+    expect(() => valoresDasParcelas(17000, 2.5)).toThrow();
+    expect(() => valoresDasParcelas(2, 3)).toThrow();
   });
 });

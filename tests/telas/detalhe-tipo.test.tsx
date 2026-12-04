@@ -104,3 +104,11 @@ it('gestor edita o tipo a partir do detalhe', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Editar tipo' }));
   expect(mockIr).toHaveBeenCalledWith({ pathname: '/figurinos/editar', params: { id: 't1' } });
 });
+
+it('qualquer um da Diretoria abre o detalhe de quem usa o figurino', async () => {
+  preparar('diretoria');
+  await render(<DetalheTipo />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Bia (inativo)' }));
+  expect(mockIr).toHaveBeenLastCalledWith({ pathname: '/brincantes/[id]', params: { id: 'b2' } });
+});

@@ -15,6 +15,7 @@ export default function LayoutDiretoria() {
       <Stack.Screen name="gastos/index" options={{ title: 'Gastos' }} />
       <Stack.Screen name="gastos/[id]" options={{ title: 'Gasto' }} />
       <Stack.Screen name="relatorio" options={{ title: 'Relatório de gastos' }} />
+      <Stack.Screen name="brincantes/[id]" options={{ title: 'Brincante' }} />
       <Stack.Protected guard={pessoa?.papel === 'gestor'}>
         <Stack.Screen name="usuarios/index" options={{ title: 'Usuários e papéis' }} />
         <Stack.Screen name="usuarios/nova" options={{ title: 'Cadastrar pessoa' }} />

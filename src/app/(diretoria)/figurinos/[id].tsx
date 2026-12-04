@@ -1,12 +1,12 @@
 // Detalhe de um tipo de figurino: de onde vem o custo de cada um, quem usa e os gastos.
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/components/Botao';
 import { MensagemErro } from '@/components/CampoTexto';
 import { ItemGasto } from '@/components/ItemGasto';
 import { Tela } from '@/components/Tela';
-import { cores, espaco, texto } from '@/components/tema';
+import { alvoToque, cores, espaco, texto } from '@/components/tema';
 import { useSessao } from '@/data/auth';
 import { useBrincantesDoTipo, useCustoDoTipo, useGastos, type CustoTipo } from '@/data/gastos';
 import { formatarReais } from '@/lib/money';
@@ -92,6 +92,7 @@ function Custo({ custo }: { custo: CustoTipo }) {
 }
 
 function Brincantes({ tipoId, quantidade }: { tipoId: string; quantidade: number }) {
+  const router = useRouter();
   const consulta = useBrincantesDoTipo(tipoId);
   return (
     <View style={styles.secao}>
@@ -106,9 +107,15 @@ function Brincantes({ tipoId, quantidade }: { tipoId: string; quantidade: number
         <Text style={texto.pequeno}>Ninguém com este figurino.</Text>
       ) : (
         consulta.data.map((b) => (
-          <Text key={b.id} style={texto.corpo}>
-            {b.ativo ? b.nome : `${b.nome} (inativo)`}
-          </Text>
+          <Pressable
+            key={b.id}
+            accessibilityRole="button"
+            accessibilityHint="Abre o figurino e as parcelas"
+            onPress={() => router.push({ pathname: '/brincantes/[id]', params: { id: b.id } })}
+            style={({ pressed }) => [styles.brincante, pressed && styles.pressionado]}
+          >
+            <Text style={texto.corpo}>{b.ativo ? b.nome : `${b.nome} (inativo)`}</Text>
+          </Pressable>
         ))
       )}
     </View>
@@ -152,4 +159,6 @@ const styles = StyleSheet.create({
   valor: { fontSize: 16, color: cores.texto },
   destaque: { fontWeight: '700' },
   aviso: { fontSize: 14, color: cores.erro },
+  brincante: { minHeight: alvoToque, justifyContent: 'center' },
+  pressionado: { backgroundColor: cores.superficie },
 });

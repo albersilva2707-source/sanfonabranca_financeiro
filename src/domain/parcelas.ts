@@ -68,3 +68,21 @@ function status(restante: number, coberto: number, vencida: boolean): StatusParc
   if (vencida) return 'atrasada';
   return coberto > 0 ? 'parcial' : 'aberta';
 }
+
+export const MAXIMO_PARCELAS = 12;
+
+/**
+ * Valor de cada parcela, igual ao gerar_parcelas do banco: total ÷ quantidade para
+ * baixo, e o centavo de ajuste vai na última (R$ 170 em 3 → 56,66 + 56,66 + 56,68).
+ */
+export function valoresDasParcelas(totalCentavos: number, quantidade: number): number[] {
+  exigirCentavos(totalCentavos);
+  if (!Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > MAXIMO_PARCELAS) {
+    throw new Error(`Quantidade de parcelas inválida: ${quantidade}`);
+  }
+  if (quantidade > totalCentavos) throw new Error('Parcelas demais para este valor');
+  const base = Math.floor(totalCentavos / quantidade);
+  return Array.from({ length: quantidade }, (_, i) =>
+    i === quantidade - 1 ? totalCentavos - base * (quantidade - 1) : base,
+  );
+}
