@@ -1,15 +1,14 @@
-import { StyleSheet, Text, View } from 'react-native';
+// Ponto de entrada: manda cada um para a tela certa conforme a sessão e o papel.
+import { Redirect } from 'expo-router';
+
+import { useSessao } from '@/data/auth';
 
 export default function Inicio() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.titulo}>Quadrilha Sanfona Branca</Text>
-      <Text>Controle financeiro</Text>
-    </View>
-  );
+  const { carregando, session, area, semConexao } = useSessao();
+  if (carregando) return null; // a splash continua visível
+  if (!session) return <Redirect href="/login" />;
+  if (semConexao) return <Redirect href="/sem-conexao" />;
+  if (area === 'diretoria') return <Redirect href="/painel" />;
+  if (area === 'brincante') return <Redirect href="/meu-figurino" />;
+  return null;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  titulo: { fontSize: 22, fontWeight: 'bold' },
-});

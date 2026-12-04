@@ -53,15 +53,17 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T3: Login por e-mail com código, levando cada papel à sua tela
 **Descrição:** tela de login (e-mail → código de 6 dígitos) usando `signInWithOtp({ shouldCreateUser: false })`, sessão persistente, e roteamento: gestor e Diretoria vão para `(diretoria)`, brincante vai para `(brincante)`. Inclui o botão "Sair".
 **Critérios de aceite:**
-- [ ] E-mail cadastrado recebe o código (no Inbucket local) e entra
-- [ ] E-mail não cadastrado vê uma mensagem clara e não entra (critério 7d)
-- [ ] Fechar e reabrir o app mantém a sessão
+- [x] E-mail cadastrado recebe o código (no Mailpit local, http://127.0.0.1:54324) e entra
+- [x] E-mail não cadastrado vê uma mensagem clara e não entra (critério 7d): recusado com `shouldCreateUser: false` e também com `enable_signup: false`, sem criar conta
+- [ ] Fechar e reabrir o app mantém a sessão (pendente: teste no celular; a sessão é persistida cifrada e o armazenamento tem testes)
 **Verificação:**
-- [ ] Teste de tela do login com o Supabase simulado
-- [ ] Manual: entrar com os 3 papéis do seed e ver a área certa
+- [x] Teste de tela do login com o Supabase simulado (4 testes) + regras puras (`src/lib/login.ts`, 15 testes) + armazenamento cifrado (4 testes)
+- [x] Script ponta a ponta contra o Supabase local: código chega sem link, brincante vê só a si, gestor vê todos, código errado e e-mail desconhecido recusados
+- [ ] Manual: entrar com os 3 papéis do seed e ver a área certa (pendente: Expo Go no celular)
 **Dependências:** T2
-**Arquivos:** `src/data/supabase.ts`, `src/data/auth.ts`, `app/login.tsx`, `app/(diretoria)/_layout.tsx`, `app/(brincante)/_layout.tsx`
+**Arquivos:** `src/data/supabase.ts`, `src/data/armazenamentoSeguro.ts`, `src/data/auth.tsx`, `src/lib/login.ts`, `src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/login.tsx`, `src/app/sem-conexao.tsx`, `src/app/(diretoria)/painel.tsx`, `src/app/(brincante)/meu-figurino.tsx`, `src/components/*`, `supabase/templates/codigo.html`
 **Tamanho:** M
+**Notas:** sessão guardada cifrada (AES no AsyncStorage, chave no SecureStore), com a chave gerada pelo `expo-crypto` porque o `react-native-get-random-values` não vem no Expo Go. Sem internet ao abrir, o app mostra "Sem conexão" em vez de deslogar. Gestor/Diretoria inativos vão para a área do brincante. No celular, o `.env.local` precisa do IP do computador na rede em vez de 127.0.0.1.
 
 ## T4: Tela "Usuários e papéis"
 **Descrição:** criar uma Edge Function `cadastrar-pessoa`, que valida se quem chama é gestor e cria o usuário no Auth e a linha em `pessoas`. Criar também a tela, só para gestor, que lista, cadastra e muda o papel de cada pessoa.
