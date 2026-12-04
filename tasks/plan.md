@@ -31,7 +31,8 @@ Ambiente (T0)
             └─ Domínio rateio (T5)
                  └─ Tipos de figurino (T6)
                       └─ Gastos + custo por tipo (T7)
-                           └─ Fechamento do rateio (T8)
+                           └─ Estorno de gastos (T7b)
+                                └─ Fechamento do rateio (T8)
                                 ├─ Relatório de gastos (T9)
                                 └─ Domínio saldo/parcelas (T10)
                                      └─ Parcelamento (T11)
@@ -62,6 +63,7 @@ Ambiente (T0)
 - [ ] T5: Domínio do rateio (funções puras)
 - [ ] T6: Tipos de figurino e atribuição aos brincantes
 - [ ] T7: Gastos e custo por tipo (tela Figurinos)
+- [ ] T7b: Estorno de gastos (corrigir gasto lançado errado sem apagar)
 - [ ] T8: Fechamento definitivo do rateio e GASTOS EXTRAS
 - [ ] T9: Relatório de gastos
 

@@ -46,6 +46,7 @@ Nas histórias e regras abaixo, "gestor" é quem altera dados, e "Diretoria" é 
 - **Custo do figurino de um brincante** = (gastos do seu tipo ÷ número de brincantes desse tipo) + (despesas gerais ÷ total de brincantes).
   - *Exemplo:* são 10 damas e 40 brincantes no total. Os materiais de dama somam R$ 1.500 e as despesas gerais somam R$ 800. Cada dama paga R$ 150 + R$ 20 = R$ 170.
 - **Arredondamento:** cada parte do rateio é **arredondada para cima** no centavo (ex.: R$ 100 ÷ 3 → R$ 33,34 para cada um). A sobra (aqui, R$ 0,02) fica no caixa da quadrilha e aparece no relatório como **sobra de arredondamento**.
+- **Gasto lançado errado** é **estornado** pelo gestor, com motivo: sai do custo dos figurinos e continua na lista marcado como estornado. Nunca é apagado nem editado; para corrigir, estorna-se e lança-se de novo.
 - O gestor pode fixar manualmente o **valor do figurino** de um tipo (por exemplo, arredondar para R$ 200). Quando faz isso, o valor fixado substitui o calculado na cobrança, e o app mostra a diferença entre os dois.
 
 **Fechamento do rateio e gastos extras**

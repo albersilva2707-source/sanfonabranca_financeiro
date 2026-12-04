@@ -129,6 +129,21 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Tamanho:** M
 **Notas:** views `custo_por_tipo` e `resumo_rateio` (security_invoker; só Diretoria/gestor veem algo) ignoram gastos `extra`; a coluna `extra` não pode ser gravada pela API (a T8 marca). Brincante não vê gastos. Quantidade e valor unitário são opcionais e andam juntos; o banco confere total = round(quantidade × unitário) e o app faz a mesma conta em milésimos inteiros. Gasto lançado **não é alterado nem apagado** pela API — correção de gasto errado ainda não existe (decisão pendente: estorno de gasto). A paridade roda em `tests/integracao/` (`npm run test:integracao`). O seed traz 4 gastos de exemplo.
 
+## T7b: Estorno de gastos
+**Descrição:** permitir que o gestor corrija um gasto lançado errado sem apagá-lo. O gestor **estorna** o gasto informando o motivo; o gasto sai do custo dos figurinos (views `custo_por_tipo` e `resumo_rateio`) e continua na lista, marcado como **ESTORNADO**, com motivo, data e quem estornou. Para corrigir um valor, estorna-se e lança-se de novo. Gravado por uma RPC `estornar_gasto(id, motivo)` (só gestor), sem dar UPDATE na tabela pela API.
+**Critérios de aceite:**
+- [ ] Gestor estorna um gasto com motivo (obrigatório, 3–200 caracteres) e o custo de Dama e o total geral voltam na hora ao que eram antes do gasto
+- [ ] O gasto estornado continua visível na lista e no detalhe do tipo, marcado ESTORNADO com o motivo; nenhum gasto é apagado nem tem o valor alterado
+- [ ] Um gasto não pode ser estornado duas vezes; Diretoria (consulta) e brincante não conseguem estornar
+**Verificação:**
+- [ ] pgTAP: RPC só para gestor, motivo obrigatório, não estorna duas vezes, views ignoram estornados, UPDATE/DELETE direto continuam recusados
+- [ ] Paridade SQL × domínio continua passando com gastos estornados no banco
+- [ ] Tela: confirmar o estorno pedindo o motivo; filtro da lista mostra ou esconde estornados
+- [ ] Manual: lançar um gasto errado, estornar e conferir a tela Figurinos
+**Dependências:** T7
+**Arquivos:** `supabase/migrations/0004_estorno_gastos.sql`, `supabase/tests/database/estorno_gastos.test.sql`, `src/lib/gasto.ts`, `src/data/gastos.ts`, `src/components/ItemGasto.tsx`, `src/app/(diretoria)/gastos/[id].tsx`
+**Tamanho:** M
+**Decisão a confirmar na T8:** estornar um gasto **depois do fechamento** não muda os débitos já congelados (como um gasto extra); o estorno aparece no relatório. A T8 renumera a migration para `0005_fechamento.sql`.
 ## T8: Fechamento definitivo do rateio e GASTOS EXTRAS
 **Descrição:** criar a tabela `rateio` (uma linha só, com `fechado_em`); a RPC `fechar_rateio()`, que grava `valor_figurino_centavos` de cada brincante; um trigger que impede reabrir; e um trigger que marca `extra = true` em gastos inseridos após o fechamento. Tela de resumo com confirmação digitando "FECHAR".
 **Critérios de aceite:**
@@ -138,8 +153,8 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Verificação:**
 - [ ] Testes SQL dos triggers e da RPC
 - [ ] Manual: fechar no banco local e tentar lançar um gasto
-**Dependências:** T7
-**Arquivos:** `supabase/migrations/0004_fechamento.sql`, `app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `tests/rls/fechamento.test.ts`
+**Dependências:** T7b
+**Arquivos:** `supabase/migrations/0005_fechamento.sql`, `app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `tests/rls/fechamento.test.ts`
 **Tamanho:** M
 
 ## T9: Relatório de gastos
