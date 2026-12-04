@@ -174,6 +174,7 @@ describe('isencaoPercentualEmCentavos', () => {
   it('arredonda para baixo os centavos quebrados', () => {
     expect(isencaoPercentualEmCentavos(17000, 3300)).toBe(5610); // 33% de R$ 170 = R$ 56,10
     expect(isencaoPercentualEmCentavos(10000, 3333)).toBe(3333); // 33,33% de R$ 100
+    expect(isencaoPercentualEmCentavos(17000, 3333)).toBe(5666); // 33,33% de R$ 170 (o mesmo caso do pgTAP)
     expect(isencaoPercentualEmCentavos(999, 5000)).toBe(499); // 50% de R$ 9,99 = 499,5 centavos → 499
   });
 

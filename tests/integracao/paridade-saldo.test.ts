@@ -23,11 +23,13 @@ async function rpc<T>(nome: string, args: object): Promise<T> {
   return data as T;
 }
 
-it('pagamentos e estorno: a view e o domínio dão o mesmo saldo para todos', async () => {
+it('pagamentos, abatimentos e estorno: a view e o domínio dão o mesmo saldo para todos', async () => {
   await rpc('lancar_pagamento', { p_pessoa: MARIA, p_valor: 8000 });
   const errado = await rpc<string>('lancar_pagamento', { p_pessoa: MARIA, p_valor: 3000 });
   await rpc('estornar_lancamento', { p_lancamento: errado, p_motivo: 'Valor errado' });
   await rpc('lancar_pagamento', { p_pessoa: JOAO, p_valor: 99999 });
+  await rpc('lancar_ajuda_bracal', { p_pessoa: MARIA, p_descricao: 'Costura', p_valor: 3000 });
+  await rpc('lancar_isencao', { p_pessoa: MARIA, p_modo: 'valor', p_valor: 1000, p_percentual: null, p_motivo: 'Desconto' });
 
   const saldos = await gestor
     .from('saldo_brincante')

@@ -109,9 +109,9 @@ select results_eq(
 
 -- Rifa, ajuda braçal e isenção (gravados aqui como postgres; as RPCs vêm na T13/T14) ----
 reset role;
-insert into public.lancamentos (pessoa_id, tipo, valor_centavos, criado_por, motivo) values
-  ('00000000-0000-4000-8000-0000000000b1', 'rifa', 2000, '00000000-0000-4000-8000-0000000000a1', null),
-  ('00000000-0000-4000-8000-0000000000b1', 'ajuda_bracal', 1000, '00000000-0000-4000-8000-0000000000a1', null);
+insert into public.lancamentos (pessoa_id, tipo, valor_centavos, criado_por, motivo, descricao) values
+  ('00000000-0000-4000-8000-0000000000b1', 'rifa', 2000, '00000000-0000-4000-8000-0000000000a1', null, null),
+  ('00000000-0000-4000-8000-0000000000b1', 'ajuda_bracal', 1000, '00000000-0000-4000-8000-0000000000a1', null, 'Costura');
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select results_eq('saldo_ana', $$values (17000::bigint, 8000::bigint, 3000::bigint, 6000::bigint, 0::bigint, false)$$,
