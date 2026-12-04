@@ -49,3 +49,56 @@ export type Rateio = {
   /** Gastos sem ninguém para pagar (tipo sem brincantes, ou nenhum brincante). */
   naoRateadoCentavos: number;
 };
+
+// Saldo e parcelas -------------------------------------------------------------
+
+/**
+ * Tipos de lançamento do livro-caixa. Pagamento conta como "pago"; rifa, ajuda
+ * braçal e isenção são abatimentos; estorno anula o lançamento em estornoDe.
+ */
+export type TipoLancamento = 'pagamento' | 'rifa' | 'ajuda_bracal' | 'isencao' | 'estorno';
+
+export type Lancamento = {
+  id: string;
+  tipo: TipoLancamento;
+  /** Ignorado no estorno e na isenção total. */
+  valorCentavos: number;
+  /** Só no estorno: o lançamento anulado. */
+  estornoDe: string | null;
+  /** Isenção total: zera o restante enquanto não for estornada (o valor não importa). */
+  isencaoTotal: boolean;
+};
+
+export type Saldo = {
+  debitoCentavos: number;
+  /** Soma dos pagamentos. */
+  pagoCentavos: number;
+  /** Rifas + ajuda braçal + isenções (a isenção total vale o que faltava). */
+  abatimentosCentavos: number;
+  creditosCentavos: number;
+  /** Nunca negativo. */
+  restanteCentavos: number;
+  /** O que passou do débito. */
+  creditoAFavorCentavos: number;
+  /** Tem isenção total válida. */
+  isento: boolean;
+};
+
+export type Parcela = {
+  id: string;
+  numero: number;
+  /** aaaa-mm-dd */
+  vencimento: string;
+  valorCentavos: number;
+};
+
+export type StatusParcela = 'aberta' | 'parcial' | 'paga' | 'atrasada';
+
+export type ParcelaSituacao = Parcela & {
+  /** Coberto por pagamentos (da mais antiga para a mais nova). */
+  pagoCentavos: number;
+  /** Coberto por abatimentos (das parcelas finais para as primeiras). */
+  abatidoCentavos: number;
+  restanteCentavos: number;
+  status: StatusParcela;
+};

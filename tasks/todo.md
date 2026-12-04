@@ -185,14 +185,15 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T10: Domínio do saldo e das parcelas (funções puras)
 **Descrição:** em `src/domain/saldo.ts` e `parcelas.ts`, calcular débito, créditos, pago, restante e crédito a favor. Pagamento abate da parcela mais antiga para a mais nova; outros créditos abatem a partir das parcelas finais. Status das parcelas `aberta`, `parcial`, `paga`, `atrasada`. Isenção total ou parcial (R$ ou %). Estornos anulam o lançamento original.
 **Critérios de aceite:**
-- [ ] R$ 80 com parcelas de R$ 50 → 1ª `paga`, 2ª `parcial` (R$ 30) (critério 3)
-- [ ] Isenção total → restante R$ 0,00 (critério 5)
-- [ ] Estorno de pagamento parcial volta ao estado anterior (critério 6)
+- [x] R$ 80 com parcelas de R$ 50 → 1ª `paga`, 2ª `parcial` (R$ 30) (critério 3)
+- [x] Isenção total → restante R$ 0,00 (critério 5)
+- [x] Estorno de pagamento parcial volta ao estado anterior (critério 6)
 **Verificação:**
-- [ ] `npm test -- domain` com cobertura ≥ 95%
+- [x] `npm test -- domain` com cobertura ≥ 95% (48 testes, 100% em `src/domain/`); mutações conferidas: abatimento a partir do início, "atrasada" no próprio dia do vencimento, sem status "atrasada" e isenção total valendo o débito inteiro derrubam os testes
 **Dependências:** T5
-**Arquivos:** `src/domain/saldo.ts`, `src/domain/parcelas.ts`, `tests/domain/saldo.test.ts`, `tests/domain/parcelas.test.ts`
+**Arquivos:** `src/domain/saldo.ts`, `src/domain/parcelas.ts`, `src/domain/centavos.ts`, `src/domain/tipos.ts`, `tests/domain/saldo.test.ts`, `tests/domain/parcelas.test.ts`
 **Tamanho:** S
+**Notas (decisões confirmadas):** isenção em % é sobre o **valor do figurino**, arredondada para baixo, e vira R$ no lançamento (`isencaoPercentualEmCentavos`, percentual em centésimos de ponto: 50% = 5000). Isenção **total** é uma marca: enquanto não for estornada, zera o restante (vale o que faltar, inclusive se um pagamento anterior for estornado depois) e nunca gera crédito a favor. "Pago" = só pagamentos; rifa, ajuda braçal e isenção são "abatimentos". Quando o crédito passa do parcelamento, o pagamento tem a preferência em cada parcela. Parcelas são ordenadas por vencimento (desempate pelo número), porque o vencimento pode ser editado; vencida e não quitada fica `atrasada` mesmo com pagamento parcial; no dia do vencimento ainda não está atrasada. `hoje` entra como parâmetro (aaaa-mm-dd no fuso do celular). Estorno de estorno, estorno duplicado e estorno de lançamento desconhecido são recusados.
 
 ## T11: Gerar parcelamento e editar vencimentos
 **Descrição:** criar a tabela `parcelas` e a RPC `gerar_parcelas(brincante, quantidade, primeiro_vencimento)`, permitida só depois do fechamento. As parcelas são mensais, com vencimentos editáveis. A tela fica no detalhe do brincante.

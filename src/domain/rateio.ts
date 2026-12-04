@@ -1,15 +1,10 @@
 // Rateio do custo dos figurinos (SPEC.md, "Custo do figurino").
 // Custo de um brincante = ⌈materiais do tipo ÷ brincantes do tipo⌉ + ⌈despesas gerais ÷ total de brincantes⌉
 // Cada parte é arredondada para cima no centavo; a sobra fica no caixa da quadrilha.
+import { exigirCentavos } from './centavos';
 import type { BrincanteRateio, CustoTipo, GastoRateio, Rateio, TipoFigurino } from './tipos';
 
 type Entrada = { tipos: TipoFigurino[]; brincantes: BrincanteRateio[]; gastos: GastoRateio[] };
-
-function exigirCentavos(valor: number): void {
-  if (!Number.isSafeInteger(valor) || valor < 0) {
-    throw new Error(`Valor deve ser em centavos inteiros, não negativo: ${valor}`);
-  }
-}
 
 /** Divisão inteira arredondada para cima (a ≥ 0, b > 0). */
 function dividirParaCima(a: number, b: number): number {
