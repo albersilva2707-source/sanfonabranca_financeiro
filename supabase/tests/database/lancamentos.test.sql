@@ -107,10 +107,15 @@ select results_eq(
   $$values ('Ana'::text, 17000::bigint, 0::bigint), ('Bia', 17000::bigint, 0::bigint), ('Clara', 0::bigint, 1000::bigint)$$,
   'Diretoria vê o saldo de quem tem figurino ou lançamento; sem figurino, o pago fica a favor');
 
--- Rifa, ajuda braçal e isenção (gravados aqui como postgres; as RPCs vêm na T13/T14) ----
+-- Rifa e ajuda braçal (gravados aqui como postgres; as RPCs são testadas em rifas e abatimentos) ----
 reset role;
-insert into public.lancamentos (pessoa_id, tipo, valor_centavos, criado_por, motivo, descricao) values
-  ('00000000-0000-4000-8000-0000000000b1', 'rifa', 2000, '00000000-0000-4000-8000-0000000000a1', null, null),
+insert into public.rifas (id, nome, valor_bilhete_centavos) values
+  ('00000000-0000-4000-8000-0000000000c1', 'Rifa do teste de lançamentos', 1000);
+insert into public.vendas_rifa (id, rifa_id, vendedor_id, quantidade, valor_centavos, criado_por) values
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000c1',
+   '00000000-0000-4000-8000-0000000000b1', 2, 2000, '00000000-0000-4000-8000-0000000000a1');
+insert into public.lancamentos (pessoa_id, tipo, valor_centavos, criado_por, venda_rifa_id, descricao) values
+  ('00000000-0000-4000-8000-0000000000b1', 'rifa', 2000, '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c2', null),
   ('00000000-0000-4000-8000-0000000000b1', 'ajuda_bracal', 1000, '00000000-0000-4000-8000-0000000000a1', null, 'Costura');
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
