@@ -1,4 +1,4 @@
-import { esquemaTipo, mensagemErroTipo, textoValorTipo, valorParaCampo } from '@/lib/tipo';
+import { contarBrincantes, esquemaTipo, mensagemErroTipo, textoValorTipo, valorParaCampo } from '@/lib/tipo';
 
 describe('esquemaTipo', () => {
   it('limpa o nome e converte o valor fixado para centavos', () => {
@@ -82,5 +82,13 @@ describe('mensagemErroTipo', () => {
 
   it('tem uma mensagem genérica para o resto', () => {
     expect(mensagemErroTipo({ code: 'PGRST000' })).toBe('Não foi possível salvar o tipo. Tente de novo.');
+  });
+});
+
+describe('contarBrincantes', () => {
+  it('usa singular e plural', () => {
+    expect(contarBrincantes(0)).toBe('0 brincantes');
+    expect(contarBrincantes(1)).toBe('1 brincante');
+    expect(contarBrincantes(40)).toBe('40 brincantes');
   });
 });

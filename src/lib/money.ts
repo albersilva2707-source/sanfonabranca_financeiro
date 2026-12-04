@@ -1,6 +1,9 @@
 // Dinheiro é sempre guardado em centavos inteiros (ver SPEC.md).
 // Formatação manual, sem Intl, para dar o mesmo texto no Android, iPhone e Node.
 
+/** Maior valor de uma coluna integer do Postgres, onde os centavos são guardados. */
+export const MAXIMO_CENTAVOS = 2_147_483_647;
+
 export function formatarReais(centavos: number): string {
   if (!Number.isSafeInteger(centavos)) {
     throw new Error(`Valor deve ser em centavos inteiros: ${centavos}`);

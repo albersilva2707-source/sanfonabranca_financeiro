@@ -53,6 +53,7 @@ export function useSalvarTipo() {
     onSuccess: (tipo) => {
       void cliente.invalidateQueries({ queryKey: ['tipos'] });
       void cliente.invalidateQueries({ queryKey: ['tipo', tipo.id] });
+      void cliente.invalidateQueries({ queryKey: ['custos'] }); // nome e valor fixado aparecem no custo
     },
   });
 }

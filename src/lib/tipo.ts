@@ -1,10 +1,7 @@
 // Regras puras do cadastro de tipos de figurino (testadas em tests/tipo.test.ts).
 import { z } from 'zod';
 
-import { formatarReais, lerReais } from './money';
-
-/** Maior valor da coluna integer do banco (tipos_figurino.valor_fixado_centavos). */
-const MAXIMO_CENTAVOS = 2_147_483_647;
+import { formatarReais, lerReais, MAXIMO_CENTAVOS } from './money';
 
 export const esquemaTipo = z
   .object({
@@ -41,4 +38,9 @@ export function mensagemErroTipo(erro: { code?: string }): string {
   if (erro.code === '23505') return 'Já existe um tipo com este nome.';
   if (erro.code === '42501') return 'Só gestores podem alterar tipos de figurino.';
   return 'Não foi possível salvar o tipo. Tente de novo.';
+}
+
+/** "1 brincante", "10 brincantes". */
+export function contarBrincantes(n: number): string {
+  return n === 1 ? '1 brincante' : `${n} brincantes`;
 }

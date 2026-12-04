@@ -108,6 +108,7 @@ export function useSalvarPessoa() {
     onSuccess: (_r, { id }) => {
       void cliente.invalidateQueries({ queryKey: ['pessoas'] });
       void cliente.invalidateQueries({ queryKey: ['pessoa', id] });
+      void cliente.invalidateQueries({ queryKey: ['custos'] }); // trocar o figurino muda o rateio
     },
   });
 }

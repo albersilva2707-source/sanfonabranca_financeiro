@@ -118,15 +118,16 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T7: Gastos e custo por tipo (tela Figurinos)
 **Descrição:** criar a tabela `gastos` (descrição, categoria, valor_centavos, data, tipo opcional, quantidade e valor unitário opcionais, extra, criado_por), a view `custo_por_tipo`, a tela Gastos (lista, cadastro e filtros) e o detalhe do tipo de figurino com materiais, parte geral e total.
 **Critérios de aceite:**
-- [ ] Com o rateio aberto, um gasto de "Dama" atualiza na hora o custo de Dama e o total geral (critério 1)
-- [ ] As 5 categorias da spec estão disponíveis; sem tipo = despesa geral
-- [ ] O valor da view bate com o `src/domain/rateio.ts` para o mesmo conjunto de dados
+- [x] Com o rateio aberto, um gasto de "Dama" atualiza na hora o custo de Dama e o total geral (critério 1)
+- [x] As 5 categorias da spec estão disponíveis; sem tipo = despesa geral
+- [x] O valor da view bate com o `src/domain/rateio.ts` para o mesmo conjunto de dados
 **Verificação:**
-- [ ] Teste de paridade SQL × domínio
-- [ ] Manual: lançar gastos e conferir a tela Figurinos
+- [x] Teste de paridade SQL × domínio (`tests/integracao/paridade-rateio.test.ts` + exemplo da spec em pgTAP)
+- [ ] Manual: lançar gastos e conferir a tela Figurinos (pendente no celular)
 **Dependências:** T6
 **Arquivos:** `supabase/migrations/0003_gastos.sql`, `app/(diretoria)/gastos.tsx`, `app/(diretoria)/figurinos/[id].tsx`, `src/data/gastos.ts`, `tests/paridade/rateio.test.ts`
 **Tamanho:** M
+**Notas:** views `custo_por_tipo` e `resumo_rateio` (security_invoker; só Diretoria/gestor veem algo) ignoram gastos `extra`; a coluna `extra` não pode ser gravada pela API (a T8 marca). Brincante não vê gastos. Quantidade e valor unitário são opcionais e andam juntos; o banco confere total = round(quantidade × unitário) e o app faz a mesma conta em milésimos inteiros. Gasto lançado **não é alterado nem apagado** pela API — correção de gasto errado ainda não existe (decisão pendente: estorno de gasto). A paridade roda em `tests/integracao/` (`npm run test:integracao`). O seed traz 4 gastos de exemplo.
 
 ## T8: Fechamento definitivo do rateio e GASTOS EXTRAS
 **Descrição:** criar a tabela `rateio` (uma linha só, com `fechado_em`); a RPC `fechar_rateio()`, que grava `valor_figurino_centavos` de cada brincante; um trigger que impede reabrir; e um trigger que marca `extra = true` em gastos inseridos após o fechamento. Tela de resumo com confirmação digitando "FECHAR".

@@ -40,3 +40,9 @@ update public.pessoas set tipo_figurino_id = '20000000-0000-4000-8000-0000000000
   where id = '10000000-0000-4000-8000-000000000004';
 update public.pessoas set tipo_figurino_id = '20000000-0000-4000-8000-000000000002'
   where id = '10000000-0000-4000-8000-000000000005';
+-- Gastos de exemplo (T7), lançados pelo tesoureiro.
+insert into public.gastos (descricao, categoria, valor_centavos, data, tipo_figurino_id, quantidade, valor_unitario_centavos, criado_por) values
+  ('Cetim vermelho (m)', 'material',    45000, '2026-04-10', '20000000-0000-4000-8000-000000000001', 30, 1500, '10000000-0000-4000-8000-000000000001'),
+  ('Chapéus de palha',   'material',    12000, '2026-04-12', '20000000-0000-4000-8000-000000000002', null, null, '10000000-0000-4000-8000-000000000001'),
+  ('Gasolina da Kombi',  'combustivel', 10000, '2026-04-15', null, null, null, '10000000-0000-4000-8000-000000000001'),
+  ('Lanche do ensaio',   'alimentacao',  8050, '2026-04-20', null, null, null, '10000000-0000-4000-8000-000000000001');

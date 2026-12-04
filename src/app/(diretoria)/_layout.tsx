@@ -11,11 +11,14 @@ export default function LayoutDiretoria() {
     <Stack screenOptions={{ headerTintColor: cores.primaria, headerBackTitle: 'Voltar' }}>
       <Stack.Screen name="painel" options={{ headerShown: false }} />
       <Stack.Screen name="figurinos/index" options={{ title: 'Figurinos' }} />
+      <Stack.Screen name="figurinos/[id]" options={{ title: 'Figurino' }} />
+      <Stack.Screen name="gastos/index" options={{ title: 'Gastos' }} />
       <Stack.Protected guard={pessoa?.papel === 'gestor'}>
         <Stack.Screen name="usuarios/index" options={{ title: 'Usuários e papéis' }} />
         <Stack.Screen name="usuarios/nova" options={{ title: 'Cadastrar pessoa' }} />
         <Stack.Screen name="usuarios/[id]" options={{ title: 'Editar pessoa' }} />
         <Stack.Screen name="figurinos/editar" options={{ title: 'Tipo de figurino' }} />
+        <Stack.Screen name="gastos/novo" options={{ title: 'Lançar gasto' }} />
       </Stack.Protected>
     </Stack>
   );
