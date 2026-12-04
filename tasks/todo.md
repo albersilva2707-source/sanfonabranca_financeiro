@@ -92,14 +92,15 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T5: Domínio do rateio (funções puras)
 **Descrição:** em `src/domain/rateio.ts`, calcular o custo por brincante: parte do tipo + parte das despesas gerais, cada uma arredondada para cima; aplicar o valor fixado manualmente; calcular a sobra de arredondamento. Inativos contam no rateio.
 **Critérios de aceite:**
-- [ ] Exemplo da spec: 10 damas / 40 brincantes / R$ 1.500 / R$ 800 → R$ 170 (critério 2)
-- [ ] R$ 100 ÷ 3 → R$ 33,34 cada e sobra de R$ 0,02 (critério 2c)
-- [ ] O valor fixado substitui o calculado, e a diferença é informada
+- [x] Exemplo da spec: 10 damas / 40 brincantes / R$ 1.500 / R$ 800 → R$ 170 (critério 2)
+- [x] R$ 100 ÷ 3 → R$ 33,34 cada e sobra de R$ 0,02 (critério 2c)
+- [x] O valor fixado substitui o calculado, e a diferença é informada
 **Verificação:**
-- [ ] `npm test -- rateio` com cobertura ≥ 95%
+- [x] `npm test -- rateio` com cobertura ≥ 95% (20 testes, 100%; `./src/domain/` entrou no `coverageThreshold`); mutações de arredondamento e de categoria são pegas
 **Dependências:** T1
 **Arquivos:** `src/domain/rateio.ts`, `src/domain/tipos.ts`, `tests/domain/rateio.test.ts`
 **Tamanho:** S
+**Notas (decisões a confirmar):** gasto de figurino = `material` **e** ligado a um tipo; qualquer outro gasto (inclusive transporte marcado com tipo) é despesa geral. Material de um tipo sem brincantes, ou despesas gerais sem nenhum brincante, ficam como **não rateado** (não somem nem viram sobra). A sobra de arredondamento usa o valor calculado; a diferença do valor fixado é informada à parte. Categorias sem acento: `material`, `transporte`, `combustivel`, `alimentacao`, `outras`.
 
 ## T6: Tipos de figurino e atribuição aos brincantes
 **Descrição:** criar a tabela `tipos_figurino` (nome, valor_fixado_centavos opcional) e a coluna `tipo_figurino_id` em `pessoas`, com RLS. Criar a tela de cadastro de tipos e a escolha do tipo no detalhe do brincante.
