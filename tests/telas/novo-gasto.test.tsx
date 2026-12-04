@@ -2,12 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import NovoGasto from '@/app/(diretoria)/gastos/novo';
 import { useLancarGasto } from '@/data/gastos';
+import { useRateio } from '@/data/rateio';
 import { useTipos } from '@/data/tipos';
 
 const mockVoltar = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockVoltar, push: jest.fn() }) }));
 jest.mock('@/data/gastos', () => ({ useLancarGasto: jest.fn() }));
 jest.mock('@/data/tipos', () => ({ useTipos: jest.fn() }));
+jest.mock('@/data/rateio', () => ({ useRateio: jest.fn() }));
 jest.mock('@/data/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/gasto', () => ({
   ...jest.requireActual('@/lib/gasto'),
@@ -24,6 +26,7 @@ function lancarFalso(resultado: 'ok' | Error = 'ok') {
 
 beforeEach(() => {
   mockVoltar.mockClear();
+  jest.mocked(useRateio).mockReturnValue({ data: { fechadoEm: null, fechadoPor: null } } as never);
   jest.mocked(useTipos).mockReturnValue({
     isPending: false,
     isError: false,
@@ -93,4 +96,22 @@ it('mostra o erro do servidor e fica na tela', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Só gestores podem lançar gastos.');
   expect(mockVoltar).not.toHaveBeenCalled();
+});
+
+it('com o rateio fechado, avisa que o gasto entra como GASTO EXTRA', async () => {
+  lancarFalso();
+  jest.mocked(useRateio).mockReturnValue({
+    data: { fechadoEm: '2026-06-10T15:00:00-03:00', fechadoPor: { nome: 'Tesoureiro' } },
+  } as never);
+  await render(<NovoGasto />);
+
+  expect(screen.getByText('RATEIO FECHADO EM 10/06/2026')).toBeOnTheScreen();
+  expect(screen.getByText(/vai entrar como GASTO EXTRA/)).toBeOnTheScreen();
+});
+
+it('com o rateio aberto, não mostra o aviso', async () => {
+  lancarFalso();
+  await render(<NovoGasto />);
+
+  expect(screen.queryByText(/RATEIO FECHADO/)).toBeNull();
 });

@@ -3,6 +3,7 @@
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AvisoRateioFechado } from '@/components/AvisoRateioFechado';
 import { Botao } from '@/components/Botao';
 import { Tela } from '@/components/Tela';
 import { alvoToque, cores, espaco, texto } from '@/components/tema';
@@ -20,6 +21,7 @@ export default function Figurinos() {
 
   return (
     <Tela comCabecalho>
+      <AvisoRateioFechado texto="Os valores abaixo são o cálculo atual. O débito de cada brincante ficou congelado no fechamento e não muda mais." />
       {resumo.data ? <Resumo resumo={resumo.data} /> : null}
       {gestor ? <Botao titulo="Novo tipo" onPress={() => router.push('/figurinos/editar')} /> : null}
       {custos.isPending ? (

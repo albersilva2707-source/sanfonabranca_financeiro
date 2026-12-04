@@ -3,11 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Figurinos from '@/app/(diretoria)/figurinos/index';
 import { useSessao } from '@/data/auth';
 import { useCustosPorTipo, useResumoRateio } from '@/data/gastos';
+import { useRateio } from '@/data/rateio';
 
 const mockIr = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockIr, back: jest.fn() }) }));
 jest.mock('@/data/gastos', () => ({ useCustosPorTipo: jest.fn(), useResumoRateio: jest.fn() }));
 jest.mock('@/data/auth', () => ({ useSessao: jest.fn() }));
+jest.mock('@/data/rateio', () => ({ useRateio: jest.fn() }));
 jest.mock('@/data/supabase', () => ({ supabase: {} }));
 
 const custo = (tipo: object) => ({
@@ -52,6 +54,7 @@ function comPapel(papel: 'gestor' | 'diretoria') {
 
 beforeEach(() => {
   mockIr.mockClear();
+  jest.mocked(useRateio).mockReturnValue({ data: { fechadoEm: null, fechadoPor: null } } as never);
   jest.mocked(useCustosPorTipo).mockReturnValue({ isPending: false, isError: false, data: CUSTOS } as never);
   jest.mocked(useResumoRateio).mockReturnValue({ isPending: false, isError: false, data: RESUMO } as never);
 });
@@ -96,4 +99,15 @@ it('sem tipos, explica o que fazer', async () => {
   await render(<Figurinos />);
 
   expect(screen.getByText(/Nenhum tipo cadastrado/)).toBeOnTheScreen();
+});
+
+it('com o rateio fechado, explica que os débitos já estão congelados', async () => {
+  comPapel('diretoria');
+  jest.mocked(useRateio).mockReturnValue({
+    data: { fechadoEm: '2026-06-10T15:00:00-03:00', fechadoPor: { nome: 'Tesoureiro' } },
+  } as never);
+  await render(<Figurinos />);
+
+  expect(screen.getByText('RATEIO FECHADO EM 10/06/2026')).toBeOnTheScreen();
+  expect(screen.getByText(/congelado no fechamento/)).toBeOnTheScreen();
 });

@@ -41,6 +41,7 @@ export function mensagemErroPapel(erro: { code?: string }): string {
   if (erro.code === 'P0001') {
     return 'Não é possível ficar sem nenhum gestor ativo. Promova outra pessoa a gestor antes.';
   }
+  if (erro.code === 'QFE04') return 'O rateio já foi fechado: o figurino não pode mais ser trocado.';
   return 'Não foi possível salvar. Tente de novo.';
 }
 

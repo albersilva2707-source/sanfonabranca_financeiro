@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { AvisoRateioFechado } from '@/components/AvisoRateioFechado';
 import { Botao } from '@/components/Botao';
 import { CampoTexto, MensagemErro } from '@/components/CampoTexto';
 import { GrupoRadio } from '@/components/GrupoRadio';
@@ -64,6 +65,7 @@ export default function NovoGasto() {
 
   return (
     <Tela comCabecalho>
+      <AvisoRateioFechado texto="Este gasto vai entrar como GASTO EXTRA: aparece no relatório, mas não muda o débito de ninguém." />
       <Controller
         control={control}
         name="descricao"

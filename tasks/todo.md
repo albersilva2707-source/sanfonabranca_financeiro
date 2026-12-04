@@ -149,15 +149,17 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T8: Fechamento definitivo do rateio e GASTOS EXTRAS
 **Descrição:** criar a tabela `rateio` (uma linha só, com `fechado_em`); a RPC `fechar_rateio()`, que grava `valor_figurino_centavos` de cada brincante; um trigger que impede reabrir; e um trigger que marca `extra = true` em gastos inseridos após o fechamento. Tela de resumo com confirmação digitando "FECHAR".
 **Critérios de aceite:**
-- [ ] Depois de fechar, um gasto de R$ 100 não muda nenhum débito e fica marcado como extra (critério 2b)
-- [ ] Não existe botão de reabrir, e `UPDATE rateio SET fechado_em = null` é recusado pelo banco (critério 2d)
-- [ ] Só o gestor consegue chamar `fechar_rateio()`
+- [x] Depois de fechar, um gasto de R$ 100 não muda nenhum débito e fica marcado como extra (critério 2b)
+- [x] Não existe botão de reabrir, e `UPDATE rateio SET fechado_em = null` é recusado pelo banco (critério 2d)
+- [x] Só o gestor consegue chamar `fechar_rateio()`
 **Verificação:**
-- [ ] Testes SQL dos triggers e da RPC
-- [ ] Manual: fechar no banco local e tentar lançar um gasto
+- [x] Testes SQL dos triggers e da RPC (`supabase/tests/database/fechamento.test.sql`, 26 testes) + integração sem fechar de verdade (`tests/integracao/fechamento.test.ts`)
+- [x] Fechar no banco local com um gasto lançado ao mesmo tempo: o gasto espera o fechamento e entra como extra
+- [ ] Manual: fechar pelo app e tentar lançar um gasto (pendente no celular)
 **Dependências:** T7b
-**Arquivos:** `supabase/migrations/0005_fechamento.sql`, `app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `tests/rls/fechamento.test.ts`
+**Arquivos:** `supabase/migrations/0005_fechamento.sql`, `src/app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `src/lib/fechamento.ts`, `src/components/AvisoRateioFechado.tsx`
 **Tamanho:** M
+**Notas:** o débito congelado fica em `pessoas.valor_figurino_centavos` (o "cobrado" de `custo_por_tipo`: calculado ou fixado), inclusive para inativos com figurino; quem não tem figurino fica vazio. Não fecha se ninguém tiver figurino (QFE05). Depois de fechar, nem a chave service_role reabre ou apaga o rateio, troca figurino, muda o valor congelado ou dá figurino a quem entrou depois (QFE04). Inativar continua possível. Estorno depois do fechamento é aceito e não muda os débitos (decisão da T7b); as views continuam mostrando o cálculo atual, e as telas Figurinos e Lançar gasto avisam que o rateio está fechado. Os triggers leem o rateio com `for share`, então um gasto ou troca de figurino feitos durante o fechamento esperam por ele. A confirmação aceita "fechar" em minúsculas e com espaços nas pontas. Mutações conferidas: tirar a checagem de gestor, a marcação de extra e o congelamento do figurino derrubam o pgTAP.
 
 ## T9: Relatório de gastos
 **Descrição:** tela com o total por categoria, o total rateado, a sobra de arredondamento, a seção **GASTOS EXTRAS** (lista e total) e o total geral.
@@ -168,7 +170,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Teste de tela com dados fixos
 - [ ] Manual: conferir os números com a tela de Gastos
 **Dependências:** T8
-**Arquivos:** `supabase/migrations/0005_relatorio_view.sql`, `app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`
+**Arquivos:** `supabase/migrations/0006_relatorio_view.sql`, `app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`
 **Tamanho:** S
 
 ### ✅ Checkpoint 2

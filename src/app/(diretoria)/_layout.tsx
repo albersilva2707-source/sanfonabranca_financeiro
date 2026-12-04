@@ -20,6 +20,7 @@ export default function LayoutDiretoria() {
         <Stack.Screen name="usuarios/[id]" options={{ title: 'Editar pessoa' }} />
         <Stack.Screen name="figurinos/editar" options={{ title: 'Tipo de figurino' }} />
         <Stack.Screen name="gastos/novo" options={{ title: 'Lançar gasto' }} />
+        <Stack.Screen name="fechar-rateio" options={{ title: 'Fechar rateio' }} />
       </Stack.Protected>
     </Stack>
   );
