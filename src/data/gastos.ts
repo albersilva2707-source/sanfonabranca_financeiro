@@ -36,7 +36,7 @@ const CAMPOS_GASTO =
   'estornadoPor:pessoas!gastos_estornado_por_fkey(nome)';
 
 export type Situacao = 'validos' | 'estornados';
-export type FiltrosGastos = { tipoId?: string; categoria?: Categoria; situacao?: Situacao };
+export type FiltrosGastos = { tipoId?: string; categoria?: Categoria; situacao?: Situacao; extra?: boolean };
 
 async function buscarPagina(filtros: FiltrosGastos, pagina: number): Promise<Gasto[]> {
   const inicio = pagina * TAMANHO_PAGINA;
@@ -51,6 +51,7 @@ async function buscarPagina(filtros: FiltrosGastos, pagina: number): Promise<Gas
   if (filtros.categoria) consulta = consulta.eq('categoria', filtros.categoria);
   if (filtros.situacao === 'validos') consulta = consulta.is('estornado_em', null);
   if (filtros.situacao === 'estornados') consulta = consulta.not('estornado_em', 'is', null);
+  if (filtros.extra !== undefined) consulta = consulta.eq('extra', filtros.extra);
   const { data, error } = await consulta;
   if (error) throw error;
   return data as unknown as Gasto[];
@@ -58,7 +59,7 @@ async function buscarPagina(filtros: FiltrosGastos, pagina: number): Promise<Gas
 
 export function useGastos(filtros: FiltrosGastos) {
   return useInfiniteQuery({
-    queryKey: ['gastos', filtros.tipoId ?? null, filtros.categoria ?? null, filtros.situacao ?? null],
+    queryKey: ['gastos', filtros.tipoId ?? null, filtros.categoria ?? null, filtros.situacao ?? null, filtros.extra ?? null],
     queryFn: ({ pageParam }) => buscarPagina(filtros, pageParam),
     initialPageParam: 0,
     getNextPageParam: (ultima, todas) => (ultima.length < TAMANHO_PAGINA ? undefined : todas.length),

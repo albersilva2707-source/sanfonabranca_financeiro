@@ -164,14 +164,15 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T9: Relatório de gastos
 **Descrição:** tela com o total por categoria, o total rateado, a sobra de arredondamento, a seção **GASTOS EXTRAS** (lista e total) e o total geral.
 **Critérios de aceite:**
-- [ ] Total rateado + GASTOS EXTRAS = total geral
-- [ ] A sobra de arredondamento aparece (critério 2c)
+- [x] Total rateado + GASTOS EXTRAS = total geral
+- [x] A sobra de arredondamento aparece (critério 2c)
 **Verificação:**
-- [ ] Teste de tela com dados fixos
-- [ ] Manual: conferir os números com a tela de Gastos
+- [x] Teste de tela com dados fixos (`tests/telas/relatorio.test.tsx`) + regra pura (`tests/relatorio.test.ts`) + pgTAP da view (`relatorio.test.sql`, 8 testes) + integração (somas da view = gastos não estornados)
+- [ ] Manual: conferir os números com a tela de Gastos (pendente no celular)
 **Dependências:** T8
-**Arquivos:** `supabase/migrations/0006_relatorio_view.sql`, `app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`
+**Arquivos:** `supabase/migrations/0006_relatorio_view.sql`, `src/app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`, `src/lib/relatorio.ts`
 **Tamanho:** S
+**Notas:** a view `gastos_por_categoria` (security_invoker, só Diretoria/gestor) soma os gastos **não estornados** por categoria, separando `extra`. "Total rateado" = gastos de antes do fechamento (as 5 categorias, sempre listadas); se parte dele não tiver quem pague (tipo sem brincantes), a tela avisa o valor. A sobra e o não rateado vêm de `resumo_rateio` (cálculo atual, como na tela Figurinos). A lista de extras reaproveita `useGastos` com o novo filtro `extra` e abre o detalhe do gasto. Atalho "Relatório de gastos" no painel para toda a Diretoria. Mutação conferida: tirar o filtro de estornados da view derruba o pgTAP. As migrations das próximas tarefas foram renumeradas (T11 = `0007_parcelas.sql` … T17 = `0011_painel_view.sql`).
 
 ### ✅ Checkpoint 2
 - [ ] Critérios 1, 2, 2b, 2c e 2d passando
@@ -203,7 +204,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes da RPC e de RLS
 - [ ] Manual: parcelar um brincante
 **Dependências:** T8, T10
-**Arquivos:** `supabase/migrations/0006_parcelas.sql`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`
+**Arquivos:** `supabase/migrations/0007_parcelas.sql`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`
 **Tamanho:** M
 
 ## T12: Livro-caixa, lançamento de pagamento com baixa automática, e estorno
@@ -217,7 +218,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes de RLS e dos triggers
 - [ ] Manual: pagar e estornar no celular
 **Dependências:** T11
-**Arquivos:** `supabase/migrations/0007_lancamentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`, `tests/paridade/saldo.test.ts`
+**Arquivos:** `supabase/migrations/0008_lancamentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`, `tests/paridade/saldo.test.ts`
 **Tamanho:** M
 
 ## T13: Ajuda braçal e isenção
@@ -229,7 +230,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes das RPCs
 - [ ] Manual: lançar os dois tipos
 **Dependências:** T12
-**Arquivos:** `supabase/migrations/0008_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
+**Arquivos:** `supabase/migrations/0009_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
 **Tamanho:** S
 
 ## T14: Rifas (beneficiário livre, divisão, troca)
@@ -242,7 +243,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes das RPCs (incluindo soma inválida chamada direto no banco)
 - [ ] Manual: lançar, dividir e trocar
 **Dependências:** T12
-**Arquivos:** `supabase/migrations/0009_rifas.sql`, `app/(diretoria)/rifas.tsx`, `app/(diretoria)/lancar.tsx`, `src/data/rifas.ts`, `src/domain/divisao.ts`
+**Arquivos:** `supabase/migrations/0010_rifas.sql`, `app/(diretoria)/rifas.tsx`, `app/(diretoria)/lancar.tsx`, `src/data/rifas.ts`, `src/domain/divisao.ts`
 **Tamanho:** M
 
 ### ✅ Checkpoint 3
@@ -289,7 +290,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Teste de tela do painel
 - [ ] Manual: inativar um brincante e conferir o saldo
 **Dependências:** T12
-**Arquivos:** `app/(diretoria)/index.tsx`, `app/(diretoria)/brincantes/index.tsx`, `src/data/painel.ts`, `supabase/migrations/0010_painel_view.sql`
+**Arquivos:** `app/(diretoria)/index.tsx`, `app/(diretoria)/brincantes/index.tsx`, `src/data/painel.ts`, `supabase/migrations/0011_painel_view.sql`
 **Tamanho:** M
 
 ## T18: Auditoria de RLS e modo somente leitura da Diretoria (consulta)

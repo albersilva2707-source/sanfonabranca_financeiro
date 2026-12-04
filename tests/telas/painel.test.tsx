@@ -42,3 +42,11 @@ it('depois de fechado, mostra a data e não oferece fechar nem reabrir', async (
   expect(screen.queryByRole('button', { name: 'Fechar rateio' })).toBeNull();
   expect(screen.queryByRole('button', { name: /reabrir/i })).toBeNull();
 });
+
+it('Diretoria (consulta) abre o relatório de gastos', async () => {
+  preparar('diretoria', null);
+  await render(<Painel />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Relatório de gastos' }));
+  expect(mockIr).toHaveBeenCalledWith('/relatorio');
+});
