@@ -72,7 +72,7 @@ function ItemPessoa({ pessoa, onPress }: { pessoa: PessoaResumo; onPress: () => 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${pessoa.nome}, ${papel}${pessoa.ativo ? '' : ', inativo'}`}
-      accessibilityHint="Abre para mudar o papel"
+      accessibilityHint="Abre para mudar o papel e o figurino"
       onPress={onPress}
       style={({ pressed }) => [styles.item, pressed && styles.itemPressionado]}
     >

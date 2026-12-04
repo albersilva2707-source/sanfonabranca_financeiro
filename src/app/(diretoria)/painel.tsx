@@ -20,6 +20,7 @@ export default function Painel() {
       <Text style={texto.pequeno}>
         {gestor ? 'Você é gestor: pode lançar e alterar.' : 'Você tem acesso de consulta.'}
       </Text>
+      <Botao titulo="Figurinos" onPress={() => router.push('/figurinos')} />
       {gestor ? <Botao titulo="Usuários e papéis" onPress={() => router.push('/usuarios')} /> : null}
       <Botao titulo="Sair" variante="link" onPress={sair} />
     </Tela>

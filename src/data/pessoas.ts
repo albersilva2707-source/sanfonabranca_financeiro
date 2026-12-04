@@ -1,4 +1,4 @@
-// Acesso a pessoas: lista e troca de papel direto na tabela (a RLS decide quem pode);
+// Acesso a pessoas: lista e troca de papel e de figurino direto na tabela (a RLS decide quem pode);
 // cadastro pela Edge Function cadastrar-pessoa (precisa criar o login no Auth).
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,10 +8,17 @@ import { mensagemErroCadastro, mensagemErroPapel, padraoBusca, type NovaPessoa }
 
 import { supabase } from './supabase';
 
-export type PessoaResumo = { id: string; nome: string; email: string; papel: Papel; ativo: boolean };
+export type PessoaResumo = {
+  id: string;
+  nome: string;
+  email: string;
+  papel: Papel;
+  ativo: boolean;
+  tipoFigurinoId: string | null;
+};
 
 export const TAMANHO_PAGINA = 50;
-const CAMPOS = 'id, nome, email, papel, ativo';
+const CAMPOS = 'id, nome, email, papel, ativo, tipoFigurinoId:tipo_figurino_id';
 
 async function buscarPagina(busca: string, pagina: number): Promise<PessoaResumo[]> {
   const inicio = pagina * TAMANHO_PAGINA;
@@ -80,17 +87,24 @@ export function useCadastrarPessoa() {
   });
 }
 
-export async function mudarPapel({ id, papel }: { id: string; papel: Papel }): Promise<void> {
+export type MudancasPessoa = { id: string; papel?: Papel; tipoFigurinoId?: string | null };
+
+/** Altera papel e/ou figurino numa só gravação; só envia o que veio. */
+export async function salvarPessoa({ id, papel, tipoFigurinoId }: MudancasPessoa): Promise<void> {
+  const linha = {
+    ...(papel !== undefined && { papel }),
+    ...(tipoFigurinoId !== undefined && { tipo_figurino_id: tipoFigurinoId }),
+  };
   // .select() devolve as linhas alteradas: a RLS ignora em silêncio quem não pode alterar.
-  const { data, error } = await supabase.from('pessoas').update({ papel }).eq('id', id).select('id');
+  const { data, error } = await supabase.from('pessoas').update(linha).eq('id', id).select('id');
   if (error) throw new Error(mensagemErroPapel(error));
-  if (!data?.length) throw new Error('Você não tem permissão para mudar papéis.');
+  if (!data?.length) throw new Error('Você não tem permissão para alterar pessoas.');
 }
 
-export function useMudarPapel() {
+export function useSalvarPessoa() {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: mudarPapel,
+    mutationFn: salvarPessoa,
     onSuccess: (_r, { id }) => {
       void cliente.invalidateQueries({ queryKey: ['pessoas'] });
       void cliente.invalidateQueries({ queryKey: ['pessoa', id] });

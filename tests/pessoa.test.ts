@@ -60,7 +60,7 @@ describe('mensagemErroPapel', () => {
   });
 
   it('tem uma mensagem genérica para o resto', () => {
-    expect(mensagemErroPapel({ code: '42501' })).toBe('Não foi possível mudar o papel. Tente de novo.');
+    expect(mensagemErroPapel({ code: '42501' })).toBe('Não foi possível salvar. Tente de novo.');
   });
 });
 

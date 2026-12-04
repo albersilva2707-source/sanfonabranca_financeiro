@@ -29,3 +29,14 @@ identidades as (
 )
 insert into public.pessoas (id, nome, email, papel)
 select n.id, n.nome, n.email, n.papel from novas n join usuarios u on u.id = n.id;
+
+-- Tipos de figurino (T6) e o figurino de cada brincante.
+insert into public.tipos_figurino (id, nome, valor_fixado_centavos) values
+  ('20000000-0000-4000-8000-000000000001', 'Dama',       null),
+  ('20000000-0000-4000-8000-000000000002', 'Cavalheiro', null),
+  ('20000000-0000-4000-8000-000000000003', 'Noiva',      25000);
+
+update public.pessoas set tipo_figurino_id = '20000000-0000-4000-8000-000000000001'
+  where id = '10000000-0000-4000-8000-000000000004';
+update public.pessoas set tipo_figurino_id = '20000000-0000-4000-8000-000000000002'
+  where id = '10000000-0000-4000-8000-000000000005';

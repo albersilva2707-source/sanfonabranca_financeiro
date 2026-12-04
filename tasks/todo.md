@@ -105,14 +105,15 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T6: Tipos de figurino e atribuição aos brincantes
 **Descrição:** criar a tabela `tipos_figurino` (nome, valor_fixado_centavos opcional) e a coluna `tipo_figurino_id` em `pessoas`, com RLS. Criar a tela de cadastro de tipos e a escolha do tipo no detalhe do brincante.
 **Critérios de aceite:**
-- [ ] Gestor cria os tipos "Dama", "Cavalheiro" e "Noiva" e atribui um tipo a cada brincante
-- [ ] Diretoria vê os tipos, mas não edita
+- [x] Gestor cria os tipos "Dama", "Cavalheiro" e "Noiva" e atribui um tipo a cada brincante
+- [x] Diretoria vê os tipos, mas não edita
 **Verificação:**
-- [ ] Teste RLS de `tipos_figurino`
-- [ ] Manual: criar um tipo e atribuir a um brincante
+- [x] Teste RLS de `tipos_figurino` (pgTAP, 18 testes) + integração pela API
+- [ ] Manual: criar um tipo e atribuir a um brincante (pendente no celular)
 **Dependências:** T2, T5
 **Arquivos:** `supabase/migrations/0002_tipos.sql`, `app/(diretoria)/figurinos/index.tsx`, `src/data/tipos.ts`, `tests/rls/tipos.test.ts`
 **Tamanho:** M
+**Notas:** brincante lê **só o tipo do próprio figurino** (a SPEC diz "ver apenas o próprio figurino"); Diretoria lê todos; só gestor grava; nada é apagado (tipo em uso nem com service_role). Nome único sem diferenciar maiúsculas/espaços. Valor fixado vazio = cobra o calculado. A escolha do figurino fica na tela "Editar pessoa" (antes "Mudar papel"), que grava papel e figurino num só update enviando só o que mudou. Testes pgTAP em `supabase/tests/database/tipos.test.sql`. O seed traz Dama, Cavalheiro e Noiva (R$ 250 fixado), com Maria = Dama e João = Cavalheiro. Ainda falta (T8): impedir troca de figurino depois do rateio fechado.
 
 ## T7: Gastos e custo por tipo (tela Figurinos)
 **Descrição:** criar a tabela `gastos` (descrição, categoria, valor_centavos, data, tipo opcional, quantidade e valor unitário opcionais, extra, criado_por), a view `custo_por_tipo`, a tela Gastos (lista, cadastro e filtros) e o detalhe do tipo de figurino com materiais, parte geral e total.

@@ -1,33 +1,54 @@
-// Como o app interpreta as respostas do Supabase ao cadastrar e ao mudar papel.
+// Como o app interpreta as respostas do Supabase ao cadastrar e ao alterar uma pessoa.
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { cadastrar, ErroCadastro, mudarPapel } from '@/data/pessoas';
+import { cadastrar, ErroCadastro, salvarPessoa } from '@/data/pessoas';
 import { supabase } from '@/data/supabase';
 
 jest.mock('@/data/supabase', () => ({ supabase: { from: jest.fn(), functions: { invoke: jest.fn() } } }));
 
-/** Simula supabase.from('pessoas').update(...).eq(...).select(...) devolvendo `resposta`. */
+/** Simula supabase.from('pessoas').update(...).eq(...).select(...) devolvendo `resposta`; guarda a linha enviada. */
 function respostaDoUpdate(resposta: { data: unknown; error: unknown }) {
-  const cadeia = { update: () => cadeia, eq: () => cadeia, select: async () => resposta };
+  const enviado: { linha?: unknown } = {};
+  const cadeia = {
+    update: (linha: unknown) => Object.assign(enviado, { linha }) && cadeia,
+    eq: () => cadeia,
+    select: async () => resposta,
+  };
   jest.mocked(supabase.from).mockReturnValue(cadeia as never);
+  return enviado;
 }
 
-describe('mudarPapel', () => {
+describe('salvarPessoa', () => {
   it('quando a RLS não altera nenhuma linha, avisa que não tem permissão', async () => {
     respostaDoUpdate({ data: [], error: null });
-    await expect(mudarPapel({ id: '1', papel: 'gestor' })).rejects.toThrow(
-      'Você não tem permissão para mudar papéis.',
+    await expect(salvarPessoa({ id: '1', papel: 'gestor' })).rejects.toThrow(
+      'Você não tem permissão para alterar pessoas.',
     );
   });
 
   it('quando o banco impede ficar sem gestor, explica o motivo', async () => {
     respostaDoUpdate({ data: null, error: { code: 'P0001', message: 'Não é possível ficar sem nenhum gestor ativo' } });
-    await expect(mudarPapel({ id: '1', papel: 'brincante' })).rejects.toThrow(/nenhum gestor ativo/);
+    await expect(salvarPessoa({ id: '1', papel: 'brincante' })).rejects.toThrow(/nenhum gestor ativo/);
   });
 
   it('quando uma linha muda, termina sem erro', async () => {
     respostaDoUpdate({ data: [{ id: '1' }], error: null });
-    await expect(mudarPapel({ id: '1', papel: 'diretoria' })).resolves.toBeUndefined();
+    await expect(salvarPessoa({ id: '1', papel: 'diretoria' })).resolves.toBeUndefined();
+  });
+
+  it('envia só o que mudou, com os nomes de coluna do banco', async () => {
+    const soTipo = respostaDoUpdate({ data: [{ id: '1' }], error: null });
+    await salvarPessoa({ id: '1', tipoFigurinoId: 't1' });
+    expect(soTipo.linha).toEqual({ tipo_figurino_id: 't1' });
+
+    // mudar só o papel não pode apagar o figurino da pessoa
+    const soPapel = respostaDoUpdate({ data: [{ id: '1' }], error: null });
+    await salvarPessoa({ id: '1', papel: 'diretoria' });
+    expect(soPapel.linha).toEqual({ papel: 'diretoria' });
+
+    const tirarFigurino = respostaDoUpdate({ data: [{ id: '1' }], error: null });
+    await salvarPessoa({ id: '1', papel: 'brincante', tipoFigurinoId: null });
+    expect(tirarFigurino.linha).toEqual({ papel: 'brincante', tipo_figurino_id: null });
   });
 });
 

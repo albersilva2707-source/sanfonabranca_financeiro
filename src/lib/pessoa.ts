@@ -41,7 +41,7 @@ export function mensagemErroPapel(erro: { code?: string }): string {
   if (erro.code === 'P0001') {
     return 'Não é possível ficar sem nenhum gestor ativo. Promova outra pessoa a gestor antes.';
   }
-  return 'Não foi possível mudar o papel. Tente de novo.';
+  return 'Não foi possível salvar. Tente de novo.';
 }
 
 /**

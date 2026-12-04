@@ -1,5 +1,5 @@
-// Área da Diretoria. As telas de usuários só existem para gestor (a RLS e a
-// Edge Function barram os outros de qualquer forma).
+// Área da Diretoria. Figurinos: todos veem. Telas de alterar só existem para gestor
+// (a RLS e a Edge Function barram os outros de qualquer forma).
 import { Stack } from 'expo-router';
 
 import { cores } from '@/components/tema';
@@ -10,10 +10,12 @@ export default function LayoutDiretoria() {
   return (
     <Stack screenOptions={{ headerTintColor: cores.primaria, headerBackTitle: 'Voltar' }}>
       <Stack.Screen name="painel" options={{ headerShown: false }} />
+      <Stack.Screen name="figurinos/index" options={{ title: 'Figurinos' }} />
       <Stack.Protected guard={pessoa?.papel === 'gestor'}>
         <Stack.Screen name="usuarios/index" options={{ title: 'Usuários e papéis' }} />
         <Stack.Screen name="usuarios/nova" options={{ title: 'Cadastrar pessoa' }} />
-        <Stack.Screen name="usuarios/[id]" options={{ title: 'Mudar papel' }} />
+        <Stack.Screen name="usuarios/[id]" options={{ title: 'Editar pessoa' }} />
+        <Stack.Screen name="figurinos/editar" options={{ title: 'Tipo de figurino' }} />
       </Stack.Protected>
     </Stack>
   );
