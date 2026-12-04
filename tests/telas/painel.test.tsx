@@ -50,3 +50,14 @@ it('Diretoria (consulta) abre o relatório de gastos', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Relatório de gastos' }));
   expect(mockIr).toHaveBeenCalledWith('/relatorio');
 });
+
+it('gestor vai para Lançar; Diretoria (consulta) não vê o botão', async () => {
+  preparar('gestor', null);
+  await render(<Painel />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Lançar' }));
+  expect(mockIr).toHaveBeenCalledWith('/lancar');
+
+  preparar('diretoria', null);
+  await render(<Painel />);
+  expect(screen.queryByRole('button', { name: 'Lançar' })).toBeNull();
+});

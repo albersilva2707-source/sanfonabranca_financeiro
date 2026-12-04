@@ -1,18 +1,19 @@
-// Detalhe do brincante: figurino, valor congelado e parcelas com o status de cada
-// uma (src/domain/parcelas.ts). Gestor parcela (depois do fechamento) e muda
-// vencimentos; Diretoria (consulta) só vê.
-// Pagamentos e abatimentos chegam na T12: até lá, o status vem sem créditos.
+// Detalhe do brincante: figurino, saldo (view saldo_brincante), parcelas com o status
+// de cada uma (src/domain/parcelas.ts) e lançamentos. Gestor parcela (depois do
+// fechamento), muda vencimentos, lança e estorna; Diretoria (consulta) só vê.
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/components/Botao';
 import { CampoTexto, MensagemErro } from '@/components/CampoTexto';
+import { ItemLancamento } from '@/components/ItemLancamento';
 import { Tela } from '@/components/Tela';
 import { cores, espaco, texto } from '@/components/tema';
 import { useSessao } from '@/data/auth';
+import { useEstornarLancamento, useLancamentos, useSaldo, type LancamentoDetalhe } from '@/data/lancamentos';
 import {
   useAlterarVencimento,
   useFigurinoDaPessoa,
@@ -22,8 +23,9 @@ import {
 } from '@/data/parcelas';
 import { useRateio } from '@/data/rateio';
 import { distribuirNasParcelas } from '@/domain/parcelas';
-import type { Parcela, ParcelaSituacao } from '@/domain/tipos';
-import { formatarData } from '@/lib/gasto';
+import type { Parcela, ParcelaSituacao, Saldo } from '@/domain/tipos';
+import { esquemaEstorno, formatarData, type DadosEstorno } from '@/lib/gasto';
+import { descreverLancamento } from '@/lib/lancamento';
 import { formatarReais } from '@/lib/money';
 import {
   esquemaParcelamento,
@@ -37,20 +39,23 @@ import {
 
 export default function DetalheBrincante() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { pessoa: usuario } = useSessao();
   const gestor = usuario?.papel === 'gestor';
   const pessoa = useFigurinoDaPessoa(id);
   const parcelas = useParcelas(id);
   const rateio = useRateio();
+  const saldo = useSaldo(id);
+  const lancamentos = useLancamentos(id);
 
-  if (pessoa.isError || parcelas.isError) {
+  if (pessoa.isError || parcelas.isError || saldo.isError || lancamentos.isError) {
     return (
       <Tela comCabecalho>
         <MensagemErro texto="Não foi possível carregar o brincante." />
       </Tela>
     );
   }
-  if (!pessoa.data || !parcelas.data) {
+  if (!pessoa.data || !parcelas.data || saldo.isPending || !lancamentos.data) {
     return (
       <Tela comCabecalho>
         <ActivityIndicator accessibilityLabel="Carregando brincante" color={cores.primaria} />
@@ -70,12 +75,16 @@ export default function DetalheBrincante() {
         {dados.ativo ? null : <Text style={styles.marca}>INATIVO · a dívida continua</Text>}
         <Text style={texto.corpo}>{textoFigurino(dados)}</Text>
       </View>
+      {saldo.data ? <ResumoSaldo saldo={saldo.data} provisorio={!fechado} /> : null}
+      {gestor ? (
+        <Botao titulo="Lançar pagamento" onPress={() => router.push({ pathname: '/lancar', params: { pessoa: id } })} />
+      ) : null}
 
       <Text accessibilityRole="header" style={styles.secao}>
         Parcelas
       </Text>
       {parcelas.data.length > 0 ? (
-        <ListaParcelas pessoaId={id} parcelas={parcelas.data} gestor={gestor} />
+        <ListaParcelas pessoaId={id} parcelas={parcelas.data} saldo={saldo.data} gestor={gestor} />
       ) : dados.valorFigurinoCentavos === null ? (
         <Text style={texto.pequeno}>
           {dados.tipo && !fechado
@@ -87,6 +96,11 @@ export default function DetalheBrincante() {
       ) : (
         <Text style={texto.pequeno}>Ainda não parcelado.</Text>
       )}
+
+      <Text accessibilityRole="header" style={styles.secao}>
+        Lançamentos
+      </Text>
+      <Lancamentos pessoaId={id} lancamentos={lancamentos.data} gestor={gestor} />
     </Tela>
   );
 }
@@ -162,10 +176,22 @@ function FormParcelamento({ pessoaId, valorCentavos }: { pessoaId: string; valor
   );
 }
 
-function ListaParcelas({ pessoaId, parcelas, gestor }: { pessoaId: string; parcelas: Parcela[]; gestor: boolean }) {
+function ListaParcelas({
+  pessoaId,
+  parcelas,
+  saldo,
+  gestor,
+}: {
+  pessoaId: string;
+  parcelas: Parcela[];
+  saldo: Saldo | null;
+  gestor: boolean;
+}) {
+  const pagoCentavos = saldo?.pagoCentavos ?? 0;
+  const abatimentosCentavos = saldo?.abatimentosCentavos ?? 0;
   const situacao = useMemo(
-    () => distribuirNasParcelas({ parcelas, pagoCentavos: 0, abatimentosCentavos: 0, hoje: hojeIso() }),
-    [parcelas],
+    () => distribuirNasParcelas({ parcelas, pagoCentavos, abatimentosCentavos, hoje: hojeIso() }),
+    [parcelas, pagoCentavos, abatimentosCentavos],
   );
   const [editando, setEditando] = useState<string | null>(null);
   return (
@@ -191,14 +217,15 @@ function ListaParcelas({ pessoaId, parcelas, gestor }: { pessoaId: string; parce
 function ItemParcela({ parcela: p }: { parcela: ParcelaSituacao }) {
   const titulo = `${p.numero}ª parcela, vence ${formatarData(p.vencimento)}`;
   const valor = formatarReais(p.valorCentavos);
-  const status = ROTULO_STATUS[p.status];
+  const status =
+    p.status === 'paga' || p.pagoCentavos + p.abatidoCentavos === 0
+      ? ROTULO_STATUS[p.status]
+      : `${ROTULO_STATUS[p.status]} · falta ${formatarReais(p.restanteCentavos)}`;
   return (
     <View accessible accessibilityLabel={`${titulo}, ${valor}, ${status}`} style={styles.linha}>
       <View style={styles.textos}>
         <Text style={texto.corpo}>{titulo}</Text>
-        <Text style={p.status === 'atrasada' ? styles.atrasada : texto.pequeno}>
-          {p.status === 'parcial' ? `${status} · falta ${formatarReais(p.restanteCentavos)}` : status}
-        </Text>
+        <Text style={p.status === 'atrasada' ? styles.atrasada : texto.pequeno}>{status}</Text>
       </View>
       <Text style={styles.valor}>{valor}</Text>
     </View>
@@ -259,6 +286,129 @@ function EditarVencimento({
   );
 }
 
+function ResumoSaldo({ saldo, provisorio }: { saldo: Saldo; provisorio: boolean }) {
+  return (
+    <View style={styles.saldo}>
+      {saldo.isento ? <Text style={styles.marca}>ISENTO</Text> : null}
+      <LinhaValor rotulo="Pago" valor={saldo.pagoCentavos} />
+      {saldo.abatimentosCentavos > 0 ? (
+        <LinhaValor rotulo="Rifas, ajuda braçal e isenções" valor={saldo.abatimentosCentavos} />
+      ) : null}
+      <LinhaValor rotulo="Falta pagar" valor={saldo.restanteCentavos} destaque />
+      {saldo.creditoAFavorCentavos > 0 ? (
+        <LinhaValor rotulo="Crédito a favor" valor={saldo.creditoAFavorCentavos} />
+      ) : null}
+      {provisorio ? (
+        <Text style={texto.pequeno}>Valor provisório: o débito só fica definido no fechamento do rateio.</Text>
+      ) : null}
+    </View>
+  );
+}
+
+function LinhaValor({ rotulo, valor, destaque = false }: { rotulo: string; valor: number; destaque?: boolean }) {
+  const reais = formatarReais(valor);
+  return (
+    <View accessible accessibilityLabel={`${rotulo}: ${reais}`} style={styles.linha}>
+      <Text style={[styles.textos, destaque ? styles.destaque : texto.corpo]}>{rotulo}</Text>
+      <Text style={destaque ? styles.destaque : texto.corpo}>{reais}</Text>
+    </View>
+  );
+}
+
+function Lancamentos({
+  pessoaId,
+  lancamentos,
+  gestor,
+}: {
+  pessoaId: string;
+  lancamentos: LancamentoDetalhe[];
+  gestor: boolean;
+}) {
+  const [estornando, setEstornando] = useState<string | null>(null);
+  if (lancamentos.length === 0) return <Text style={texto.pequeno}>Nenhum lançamento ainda.</Text>;
+  const estornados = new Set(lancamentos.map((l) => l.estornoDe).filter(Boolean));
+  return (
+    <View>
+      {lancamentos.map((l) => {
+        const estornado = estornados.has(l.id);
+        const podeEstornar = gestor && !estornado && l.tipo !== 'estorno';
+        return (
+          <ItemLancamento
+            key={l.id}
+            lancamento={l}
+            estornado={estornado}
+            acao={
+              !podeEstornar ? null : estornando === l.id ? (
+                <EstornarLancamento pessoaId={pessoaId} lancamentoId={l.id} fechar={() => setEstornando(null)} />
+              ) : (
+                <Botao
+                  titulo={`Estornar ${descreverLancamento(l).toLowerCase()} de ${formatarReais(l.valorCentavos)}`}
+                  variante="link"
+                  onPress={() => setEstornando(l.id)}
+                />
+              )
+            }
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+function EstornarLancamento({
+  pessoaId,
+  lancamentoId,
+  fechar,
+}: {
+  pessoaId: string;
+  lancamentoId: string;
+  fechar: () => void;
+}) {
+  const estornar = useEstornarLancamento(pessoaId);
+  const [erroServidor, setErroServidor] = useState<string | null>(null);
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<{ motivo: string }, unknown, DadosEstorno>({
+    resolver: zodResolver(esquemaEstorno),
+    defaultValues: { motivo: '' },
+  });
+
+  async function enviar({ motivo }: DadosEstorno) {
+    setErroServidor(null);
+    try {
+      await estornar.mutateAsync({ id: lancamentoId, motivo });
+      fechar();
+    } catch (e) {
+      setErroServidor(e instanceof Error ? e.message : 'Não foi possível estornar. Tente de novo.');
+    }
+  }
+
+  return (
+    <View style={styles.form}>
+      <Controller
+        control={control}
+        name="motivo"
+        render={({ field }) => (
+          <CampoTexto
+            rotulo="Motivo do estorno"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            erro={errors.motivo?.message}
+            placeholder="Ex.: valor digitado errado"
+          />
+        )}
+      />
+      <Text style={texto.pequeno}>O lançamento não é apagado: o estorno fica no histórico com o motivo.</Text>
+      <MensagemErro texto={erroServidor} />
+      <Botao titulo="Confirmar estorno" onPress={handleSubmit(enviar)} carregando={isSubmitting} />
+      <Botao titulo="Cancelar" variante="link" onPress={fechar} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   cabecalho: { gap: espaco.xs },
   marca: { fontSize: 12, fontWeight: '700', color: cores.primaria, letterSpacing: 0.5 },
@@ -269,4 +419,6 @@ const styles = StyleSheet.create({
   textos: { flex: 1, gap: espaco.xs },
   valor: { fontSize: 16, fontWeight: '600', color: cores.texto },
   atrasada: { fontSize: 14, fontWeight: '700', color: cores.erro },
+  saldo: { gap: espaco.xs, padding: espaco.md, backgroundColor: cores.superficie },
+  destaque: { fontSize: 16, fontWeight: '700', color: cores.texto },
 });

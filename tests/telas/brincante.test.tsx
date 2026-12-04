@@ -4,9 +4,11 @@ import DetalheBrincante from '@/app/(diretoria)/brincantes/[id]';
 import { useSessao } from '@/data/auth';
 import { useAlterarVencimento, useFigurinoDaPessoa, useGerarParcelas, useParcelas } from '@/data/parcelas';
 import { useRateio } from '@/data/rateio';
+import { useEstornarLancamento, useLancamentos, useSaldo } from '@/data/lancamentos';
 
+const mockIr = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockIr, back: jest.fn() }),
   useLocalSearchParams: () => ({ id: 'b1' }),
   Stack: { Screen: () => null },
 }));
@@ -15,6 +17,11 @@ jest.mock('@/data/parcelas', () => ({
   useParcelas: jest.fn(),
   useGerarParcelas: jest.fn(),
   useAlterarVencimento: jest.fn(),
+}));
+jest.mock('@/data/lancamentos', () => ({
+  useSaldo: jest.fn(),
+  useLancamentos: jest.fn(),
+  useEstornarLancamento: jest.fn(),
 }));
 jest.mock('@/data/auth', () => ({ useSessao: jest.fn() }));
 jest.mock('@/data/rateio', () => ({ useRateio: jest.fn() }));
@@ -30,15 +37,37 @@ const PARCELAS = [
   { id: 'p3', numero: 3, vencimento: '2099-10-10', valorCentavos: 5668 },
 ];
 
+const SALDO_ZERADO = {
+  debitoCentavos: 17000,
+  pagoCentavos: 0,
+  abatimentosCentavos: 0,
+  creditosCentavos: 0,
+  restanteCentavos: 17000,
+  creditoAFavorCentavos: 0,
+  isento: false,
+};
+
 let gerar: jest.Mock;
 let alterar: jest.Mock;
+let estornar: jest.Mock;
 
 function preparar({
   papel = 'gestor',
   pessoa = ANA,
   parcelas = [] as object[],
   rateio = FECHADO as object,
-}: { papel?: 'gestor' | 'diretoria'; pessoa?: object; parcelas?: object[]; rateio?: object } = {}) {
+  saldo = SALDO_ZERADO as object | null,
+  lancamentos = [] as object[],
+}: {
+  papel?: 'gestor' | 'diretoria';
+  pessoa?: object;
+  parcelas?: object[];
+  rateio?: object;
+  saldo?: object | null;
+  lancamentos?: object[];
+} = {}) {
+  jest.mocked(useSaldo).mockReturnValue({ isPending: false, isError: false, data: saldo } as never);
+  jest.mocked(useLancamentos).mockReturnValue({ isPending: false, isError: false, data: lancamentos } as never);
   jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'g', papel } } as never);
   jest.mocked(useRateio).mockReturnValue({ data: rateio } as never);
   jest.mocked(useFigurinoDaPessoa).mockReturnValue({ isPending: false, isError: false, data: pessoa } as never);
@@ -46,6 +75,9 @@ function preparar({
 }
 
 beforeEach(() => {
+  mockIr.mockClear();
+  estornar = jest.fn(async () => undefined);
+  jest.mocked(useEstornarLancamento).mockReturnValue({ mutateAsync: estornar, isPending: false } as never);
   gerar = jest.fn(async () => undefined);
   alterar = jest.fn(async () => undefined);
   jest.mocked(useGerarParcelas).mockReturnValue({ mutateAsync: gerar, isPending: false } as never);
@@ -144,4 +176,119 @@ it('sem figurino, não há o que parcelar', async () => {
 
   expect(screen.getByText('Sem figurino no rateio.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Gerar parcelas' })).toBeNull();
+});
+
+// Livro-caixa (T12) ----------------------------------------------------------------
+
+const PAGAMENTO = (id: string, valorCentavos: number, criadoEm: string) => ({
+  id,
+  tipo: 'pagamento',
+  valorCentavos,
+  isencaoTotal: false,
+  estornoDe: null,
+  motivo: null,
+  criadoEm,
+  criadoPor: { nome: 'Tesoureiro' },
+});
+
+it('R$ 80 pagos com parcelas de R$ 50: 1ª paga, 2ª parcial, e o saldo mostra pago e restante (critério 3)', async () => {
+  preparar({
+    papel: 'diretoria',
+    parcelas: [
+      { id: 'p1', numero: 1, vencimento: '2099-08-10', valorCentavos: 5000 },
+      { id: 'p2', numero: 2, vencimento: '2099-09-10', valorCentavos: 5000 },
+    ],
+    pessoa: { ...ANA, valorFigurinoCentavos: 10000 },
+    saldo: {
+      ...SALDO_ZERADO,
+      debitoCentavos: 10000,
+      pagoCentavos: 8000,
+      creditosCentavos: 8000,
+      restanteCentavos: 2000,
+    },
+  });
+  await render(<DetalheBrincante />);
+
+  expect(screen.getByLabelText('Pago: R$ 80,00')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Falta pagar: R$ 20,00')).toBeOnTheScreen();
+  expect(screen.getByLabelText('1ª parcela, vence 10/08/2099, R$ 50,00, Paga')).toBeOnTheScreen();
+  expect(screen.getByLabelText('2ª parcela, vence 10/09/2099, R$ 50,00, Parcial · falta R$ 20,00')).toBeOnTheScreen();
+});
+
+it('mostra abatimentos, crédito a favor e isenção quando existem', async () => {
+  preparar({
+    saldo: {
+      ...SALDO_ZERADO,
+      pagoCentavos: 15000,
+      abatimentosCentavos: 4000,
+      creditosCentavos: 19000,
+      restanteCentavos: 0,
+      creditoAFavorCentavos: 2000,
+      isento: true,
+    },
+  });
+  await render(<DetalheBrincante />);
+
+  expect(screen.getByLabelText('Rifas, ajuda braçal e isenções: R$ 40,00')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Crédito a favor: R$ 20,00')).toBeOnTheScreen();
+  expect(screen.getByText('ISENTO')).toBeOnTheScreen();
+});
+
+it('lista os lançamentos; o estornado fica marcado e o estorno aparece com o motivo (critério 6)', async () => {
+  preparar({
+    papel: 'diretoria',
+    lancamentos: [
+      {
+        id: 'e1',
+        tipo: 'estorno',
+        valorCentavos: 3000,
+        isencaoTotal: false,
+        estornoDe: 'l2',
+        motivo: 'Valor errado',
+        criadoEm: '2026-08-12T10:00:00-03:00',
+        criadoPor: { nome: 'Tesoureiro' },
+      },
+      PAGAMENTO('l2', 3000, '2026-08-11T10:00:00-03:00'),
+      PAGAMENTO('l1', 8000, '2026-08-10T10:00:00-03:00'),
+    ],
+  });
+  await render(<DetalheBrincante />);
+
+  expect(
+    screen.getByLabelText('Estorno, R$ 30,00, 12/08/2026, por Tesoureiro, motivo: Valor errado'),
+  ).toBeOnTheScreen();
+  expect(screen.getByLabelText('Pagamento, R$ 30,00, 11/08/2026, por Tesoureiro, estornado')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Pagamento, R$ 80,00, 10/08/2026, por Tesoureiro')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Estornar/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Lançar pagamento' })).toBeNull();
+});
+
+it('gestor estorna um lançamento informando o motivo', async () => {
+  preparar({ lancamentos: [PAGAMENTO('l1', 3000, '2026-08-11T10:00:00-03:00')] });
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Estornar pagamento de R$ 30,00' }));
+  await fireEvent.changeText(screen.getByLabelText('Motivo do estorno'), 'Valor errado');
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar estorno' }));
+
+  await waitFor(() => expect(estornar).toHaveBeenCalledWith({ id: 'l1', motivo: 'Valor errado' }));
+});
+
+it('estorno sem motivo mostra o erro e não envia', async () => {
+  preparar({ lancamentos: [PAGAMENTO('l1', 3000, '2026-08-11T10:00:00-03:00')] });
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Estornar pagamento de R$ 30,00' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar estorno' }));
+
+  expect(await screen.findByText('Informe o motivo (pelo menos 3 letras).')).toBeOnTheScreen();
+  expect(estornar).not.toHaveBeenCalled();
+});
+
+it('gestor vai para a tela de lançar com a pessoa escolhida', async () => {
+  preparar();
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Lançar pagamento' }));
+  expect(mockIr).toHaveBeenCalledWith({ pathname: '/lancar', params: { pessoa: 'b1' } });
 });

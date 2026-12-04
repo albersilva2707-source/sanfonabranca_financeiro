@@ -212,16 +212,17 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T12: Livro-caixa, lançamento de pagamento com baixa automática, e estorno
 **Descrição:** criar a tabela `lancamentos` (tipo, valor_centavos, brincante, criado_por, criado_em, estorno_de, motivo), com trigger que bloqueia UPDATE/DELETE; a view `saldo_brincante`; as RPCs `lancar_pagamento` e `estornar`; a tela Lançar (aba Pagamento); e o pago/restante no detalhe do brincante.
 **Critérios de aceite:**
-- [ ] Lançar um pagamento atualiza na hora o pago, o restante e o status das parcelas (critério 3)
-- [ ] Estornar exige motivo; o original e o estorno aparecem; o saldo volta ao estado anterior (critério 6)
-- [ ] `DELETE`/`UPDATE` em `lancamentos` é recusado pelo banco
+- [x] Lançar um pagamento atualiza na hora o pago, o restante e o status das parcelas (critério 3)
+- [x] Estornar exige motivo; o original e o estorno aparecem; o saldo volta ao estado anterior (critério 6)
+- [x] `DELETE`/`UPDATE` em `lancamentos` é recusado pelo banco
 **Verificação:**
-- [ ] Teste de paridade: `saldo_brincante` (SQL) = `src/domain/saldo.ts`
-- [ ] Testes de RLS e dos triggers
+- [x] Teste de paridade: `saldo_brincante` (SQL) = `src/domain/saldo.ts` (`tests/integracao/paridade-saldo.test.ts`; tirar o filtro de estorno da view derruba o teste)
+- [x] Testes de RLS e dos triggers (`lancamentos.test.sql`, 38 testes) + testes de tela (detalhe do brincante e Lançar)
 - [ ] Manual: pagar e estornar no celular
 **Dependências:** T11
-**Arquivos:** `supabase/migrations/0009_lancamentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`, `tests/paridade/saldo.test.ts`
+**Arquivos:** `supabase/migrations/0009_lancamentos.sql`, `src/app/(diretoria)/lancar.tsx`, `src/app/(diretoria)/brincantes/[id].tsx`, `src/data/lancamentos.ts`, `src/lib/lancamento.ts`, `src/components/ItemLancamento.tsx`, `tests/integracao/paridade-saldo.test.ts`
 **Tamanho:** M
+**Notas:** **pagamento a qualquer hora** (decisão confirmada): antes do fechamento o débito é o cobrado atual do tipo (provisório); depois, o congelado. O enum `tipo_lancamento` já tem `rifa`, `ajuda_bracal`, `isencao` e `estorno`, e a view já trata todos (T13/T14 só criam as RPCs); `isencao_total` é uma coluna. A RPC de estorno é `estornar_lancamento(id, motivo)` e serve para qualquer tipo: o estorno repete o valor do original (para o histórico), aponta para ele (`estorno_de` único: estorna uma vez só; dois estornos ao mesmo tempo → QFE01) e estorno não se estorna (QFE11). Livro-caixa imutável até com service_role (QFE10). Pessoa sem figurino pode pagar (fica a favor). A view lista quem tem figurino, valor congelado ou lançamento. **Pendente para a T15:** o débito provisório vem de `custo_por_tipo`, que só a Diretoria lê; para o brincante, com o rateio aberto, o débito aparece como 0. Tela Lançar: só a aba Pagamento por enquanto; abre com a pessoa escolhida (vindo do detalhe) ou com busca pelo nome (vindo do painel). Os testes pgTAP passam a limpar `lancamentos` no início, porque a paridade deixa lançamentos no banco local.
 
 ## T13: Ajuda braçal e isenção
 **Descrição:** abas "Ajuda braçal" (descrição + R$) e "Isenção" (total, ou parcial em R$ ou %, com motivo obrigatório) na tela Lançar, por RPC. A isenção em % é convertida para R$ no momento do lançamento.

@@ -4,8 +4,9 @@ select plan(38);
 
 -- Arrange (como postgres): cenário isolado dentro da transação -----------------
 update public.pessoas set tipo_figurino_id = null;
-set local session_replication_role = replica;  -- o trigger impede apagar gastos; aqui é só limpeza do teste
+set local session_replication_role = replica;  -- os triggers impedem apagar gastos e lançamentos; aqui é só limpeza do teste
 delete from public.gastos;
+delete from public.lancamentos;  -- a integração (paridade) deixa lançamentos no banco local
 set local session_replication_role = default;
 
 insert into auth.users (id, email) values
