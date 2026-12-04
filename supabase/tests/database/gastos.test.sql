@@ -7,7 +7,9 @@ select plan(28);
 -- Arrange (como postgres, sem RLS): cenário isolado dentro da transação -------
 -- Ninguém do seed entra no rateio e não há gastos anteriores.
 update public.pessoas set tipo_figurino_id = null;
+set local session_replication_role = replica;  -- o trigger impede apagar gastos; aqui é só limpeza do teste
 delete from public.gastos;
+set local session_replication_role = default;
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a1', 'g@teste.local'),

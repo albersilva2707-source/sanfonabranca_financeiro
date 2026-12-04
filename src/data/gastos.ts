@@ -4,7 +4,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Categoria } from '@/domain/tipos';
-import { mensagemErroGasto, type NovoGasto } from '@/lib/gasto';
+import { mensagemErroEstorno, mensagemErroGasto, type NovoGasto } from '@/lib/gasto';
 
 import { supabase } from './supabase';
 
@@ -21,13 +21,22 @@ export type Gasto = {
   quantidade: number | null;
   valorUnitarioCentavos: number | null;
   tipo: { nome: string } | null;
+  criadoPor: { nome: string };
+  /** Preenchidos quando o gasto foi estornado (sai do rateio, mas continua aqui). */
+  estornadoEm: string | null;
+  motivoEstorno: string | null;
+  estornadoPor: { nome: string } | null;
 };
 
 const CAMPOS_GASTO =
   'id, descricao, categoria, valorCentavos:valor_centavos, data, extra, tipoFigurinoId:tipo_figurino_id, ' +
-  'quantidade, valorUnitarioCentavos:valor_unitario_centavos, tipo:tipos_figurino(nome)';
+  'quantidade, valorUnitarioCentavos:valor_unitario_centavos, tipo:tipos_figurino(nome), ' +
+  // duas chaves para pessoas: o nome da FK diz qual delas usar
+  'criadoPor:pessoas!gastos_criado_por_fkey(nome), estornadoEm:estornado_em, motivoEstorno:motivo_estorno, ' +
+  'estornadoPor:pessoas!gastos_estornado_por_fkey(nome)';
 
-export type FiltrosGastos = { tipoId?: string; categoria?: Categoria };
+export type Situacao = 'validos' | 'estornados';
+export type FiltrosGastos = { tipoId?: string; categoria?: Categoria; situacao?: Situacao };
 
 async function buscarPagina(filtros: FiltrosGastos, pagina: number): Promise<Gasto[]> {
   const inicio = pagina * TAMANHO_PAGINA;
@@ -40,6 +49,8 @@ async function buscarPagina(filtros: FiltrosGastos, pagina: number): Promise<Gas
     .range(inicio, inicio + TAMANHO_PAGINA - 1);
   if (filtros.tipoId) consulta = consulta.eq('tipo_figurino_id', filtros.tipoId);
   if (filtros.categoria) consulta = consulta.eq('categoria', filtros.categoria);
+  if (filtros.situacao === 'validos') consulta = consulta.is('estornado_em', null);
+  if (filtros.situacao === 'estornados') consulta = consulta.not('estornado_em', 'is', null);
   const { data, error } = await consulta;
   if (error) throw error;
   return data as unknown as Gasto[];
@@ -47,7 +58,7 @@ async function buscarPagina(filtros: FiltrosGastos, pagina: number): Promise<Gas
 
 export function useGastos(filtros: FiltrosGastos) {
   return useInfiniteQuery({
-    queryKey: ['gastos', filtros.tipoId ?? null, filtros.categoria ?? null],
+    queryKey: ['gastos', filtros.tipoId ?? null, filtros.categoria ?? null, filtros.situacao ?? null],
     queryFn: ({ pageParam }) => buscarPagina(filtros, pageParam),
     initialPageParam: 0,
     getNextPageParam: (ultima, todas) => (ultima.length < TAMANHO_PAGINA ? undefined : todas.length),
@@ -77,6 +88,35 @@ export function useLancarGasto() {
     mutationFn: lancarGasto,
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['gastos'] });
+      void cliente.invalidateQueries({ queryKey: ['custos'] });
+    },
+  });
+}
+
+export function useGasto(id: string) {
+  return useQuery({
+    queryKey: ['gasto', id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('gastos').select(CAMPOS_GASTO).eq('id', id).single();
+      if (error) throw error;
+      return data as unknown as Gasto;
+    },
+  });
+}
+
+export async function estornarGasto({ id, motivo }: { id: string; motivo: string }): Promise<void> {
+  const { error } = await supabase.rpc('estornar_gasto', { p_gasto: id, p_motivo: motivo });
+  if (error) throw new Error(mensagemErroEstorno(error));
+}
+
+/** Estornar tira o gasto do rateio: o custo dos figurinos muda na hora. */
+export function useEstornarGasto() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: estornarGasto,
+    onSuccess: (_r, { id }) => {
+      void cliente.invalidateQueries({ queryKey: ['gastos'] });
+      void cliente.invalidateQueries({ queryKey: ['gasto', id] });
       void cliente.invalidateQueries({ queryKey: ['custos'] });
     },
   });

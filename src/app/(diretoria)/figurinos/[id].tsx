@@ -116,6 +116,7 @@ function Brincantes({ tipoId, quantidade }: { tipoId: string; quantidade: number
 }
 
 function GastosDoTipo({ tipoId }: { tipoId: string }) {
+  const router = useRouter();
   const consulta = useGastos({ tipoId });
   const gastos = consulta.data?.pages[0] ?? [];
   return (
@@ -131,7 +132,13 @@ function GastosDoTipo({ tipoId }: { tipoId: string }) {
       ) : gastos.length === 0 ? (
         <Text style={texto.pequeno}>Nenhum gasto lançado para este figurino.</Text>
       ) : (
-        gastos.map((g) => <ItemGasto key={g.id} gasto={g} />)
+        gastos.map((g) => (
+          <ItemGasto
+            key={g.id}
+            gasto={g}
+            onPress={() => router.push({ pathname: '/gastos/[id]', params: { id: g.id } })}
+          />
+        ))
       )}
     </View>
   );

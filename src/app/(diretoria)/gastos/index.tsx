@@ -10,12 +10,16 @@ import { Filtro } from '@/components/Filtro';
 import { ItemGasto } from '@/components/ItemGasto';
 import { cores, espaco, texto } from '@/components/tema';
 import { useSessao } from '@/data/auth';
-import { useGastos } from '@/data/gastos';
+import { useGastos, type Situacao } from '@/data/gastos';
 import { useTipos } from '@/data/tipos';
 import type { Categoria } from '@/domain/tipos';
 import { CATEGORIAS, ROTULO_CATEGORIA } from '@/lib/gasto';
 
 const OPCOES_CATEGORIA = CATEGORIAS.map((c) => ({ valor: c, titulo: ROTULO_CATEGORIA[c] }));
+const OPCOES_SITUACAO = [
+  { valor: 'validos', titulo: 'Válidos' },
+  { valor: 'estornados', titulo: 'Estornados' },
+] as const satisfies readonly { valor: Situacao; titulo: string }[];
 
 export default function Gastos() {
   const router = useRouter();
@@ -23,10 +27,11 @@ export default function Gastos() {
   const gestor = pessoa?.papel === 'gestor';
   const [categoria, setCategoria] = useState<Categoria | undefined>(undefined);
   const [tipoId, setTipoId] = useState<string | undefined>(undefined);
+  const [situacao, setSituacao] = useState<Situacao | undefined>(undefined);
   const tipos = useTipos();
-  const consulta = useGastos({ categoria, tipoId });
+  const consulta = useGastos({ categoria, tipoId, situacao });
   const gastos = consulta.data?.pages.flat() ?? [];
-  const filtrando = categoria !== undefined || tipoId !== undefined;
+  const filtrando = categoria !== undefined || tipoId !== undefined || situacao !== undefined;
 
   return (
     <SafeAreaView style={styles.area} edges={['left', 'right', 'bottom']}>
@@ -47,9 +52,12 @@ export default function Gastos() {
                 onChange={setTipoId}
               />
             ) : null}
+            <Filtro rotulo="Situação" todos="Todos" opcoes={OPCOES_SITUACAO} valor={situacao} onChange={setSituacao} />
           </View>
         }
-        renderItem={({ item }) => <ItemGasto gasto={item} />}
+        renderItem={({ item }) => (
+          <ItemGasto gasto={item} onPress={() => router.push({ pathname: '/gastos/[id]', params: { id: item.id } })} />
+        )}
         ItemSeparatorComponent={() => <View style={styles.separador} />}
         ListEmptyComponent={<EstadoVazio consulta={consulta} filtrando={filtrando} />}
         onEndReached={() => {

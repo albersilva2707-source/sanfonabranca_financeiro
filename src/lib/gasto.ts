@@ -39,8 +39,18 @@ export function formatarData(iso: string): string {
   return `${dia}/${mes}/${ano}`;
 }
 
+/** Data de um instante no fuso do celular, como dd/mm/aaaa. */
+export function formatarDataLocal(instante: Date): string {
+  return `${doisDigitos(instante.getDate())}/${doisDigitos(instante.getMonth() + 1)}/${instante.getFullYear()}`;
+}
+
 export function hojeNoCampo(agora = new Date()): string {
-  return `${doisDigitos(agora.getDate())}/${doisDigitos(agora.getMonth() + 1)}/${agora.getFullYear()}`;
+  return formatarDataLocal(agora);
+}
+
+/** 2.5 → "2,5" (quantidade guardada com até 3 casas). */
+export function formatarQuantidade(quantidade: number): string {
+  return Number(quantidade.toFixed(3)).toString().replace('.', ',');
 }
 
 /** Quantidade em milésimos ("2,5" → 2500), para fazer contas só com inteiros. */
@@ -144,4 +154,21 @@ export function mensagemErroGasto(erro: { code?: string }): string {
   if (erro.code === '42501') return 'Só gestores podem lançar gastos.';
   if (erro.code === '23503') return 'O tipo de figurino escolhido não existe mais.';
   return 'Não foi possível lançar o gasto. Tente de novo.';
+}
+
+export const esquemaEstorno = z.object({
+  motivo: z.string().trim().min(3, 'Informe o motivo (pelo menos 3 letras).').max(200, 'Use até 200 caracteres.'),
+});
+
+export type DadosEstorno = z.output<typeof esquemaEstorno>;
+
+const ERROS_ESTORNO: Record<string, string> = {
+  QFE01: 'Este gasto já foi estornado.',
+  QFE02: 'Gasto não encontrado.',
+  '42501': 'Só gestores podem estornar gastos.',
+  '22023': 'Informe o motivo do estorno (3 a 200 caracteres).',
+};
+
+export function mensagemErroEstorno(erro: { code?: string }): string {
+  return (erro.code && ERROS_ESTORNO[erro.code]) || 'Não foi possível estornar. Tente de novo.';
 }

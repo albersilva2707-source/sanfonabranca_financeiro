@@ -132,18 +132,20 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T7b: Estorno de gastos
 **Descrição:** permitir que o gestor corrija um gasto lançado errado sem apagá-lo. O gestor **estorna** o gasto informando o motivo; o gasto sai do custo dos figurinos (views `custo_por_tipo` e `resumo_rateio`) e continua na lista, marcado como **ESTORNADO**, com motivo, data e quem estornou. Para corrigir um valor, estorna-se e lança-se de novo. Gravado por uma RPC `estornar_gasto(id, motivo)` (só gestor), sem dar UPDATE na tabela pela API.
 **Critérios de aceite:**
-- [ ] Gestor estorna um gasto com motivo (obrigatório, 3–200 caracteres) e o custo de Dama e o total geral voltam na hora ao que eram antes do gasto
-- [ ] O gasto estornado continua visível na lista e no detalhe do tipo, marcado ESTORNADO com o motivo; nenhum gasto é apagado nem tem o valor alterado
-- [ ] Um gasto não pode ser estornado duas vezes; Diretoria (consulta) e brincante não conseguem estornar
+- [x] Gestor estorna um gasto com motivo (obrigatório, 3–200 caracteres) e o custo de Dama e o total geral voltam na hora ao que eram antes do gasto
+- [x] O gasto estornado continua visível na lista e no detalhe do tipo, marcado ESTORNADO com o motivo; nenhum gasto é apagado nem tem o valor alterado
+- [x] Um gasto não pode ser estornado duas vezes; Diretoria (consulta) e brincante não conseguem estornar
 **Verificação:**
-- [ ] pgTAP: RPC só para gestor, motivo obrigatório, não estorna duas vezes, views ignoram estornados, UPDATE/DELETE direto continuam recusados
-- [ ] Paridade SQL × domínio continua passando com gastos estornados no banco
-- [ ] Tela: confirmar o estorno pedindo o motivo; filtro da lista mostra ou esconde estornados
-- [ ] Manual: lançar um gasto errado, estornar e conferir a tela Figurinos
+- [x] pgTAP: RPC só para gestor, motivo obrigatório, não estorna duas vezes, views ignoram estornados, UPDATE/DELETE direto continuam recusados (`estorno_gastos.test.sql`, 22 testes)
+- [x] Paridade SQL × domínio continua passando com gastos estornados no banco
+- [x] Tela: confirmar o estorno pedindo o motivo; filtro da lista mostra ou esconde estornados
+- [ ] Manual: lançar um gasto errado, estornar e conferir a tela Figurinos (pendente no celular)
 **Dependências:** T7
 **Arquivos:** `supabase/migrations/0004_estorno_gastos.sql`, `supabase/tests/database/estorno_gastos.test.sql`, `src/lib/gasto.ts`, `src/data/gastos.ts`, `src/components/ItemGasto.tsx`, `src/app/(diretoria)/gastos/[id].tsx`
 **Tamanho:** M
 **Decisão a confirmar na T8:** estornar um gasto **depois do fechamento** não muda os débitos já congelados (como um gasto extra); o estorno aparece no relatório. A T8 renumera a migration para `0005_fechamento.sql`.
+**Notas:** o trigger `gastos_proteger` vale até para a chave service_role: recusa DELETE (QFE03), qualquer mudança fora das colunas do estorno e qualquer mudança em gasto já estornado. A RPC `estornar_gasto` (security definer) confere `is_gestor()`, faz trim no motivo e, se dois estornos chegarem juntos, o segundo recebe QFE01 ("já foi estornado"). Os testes pgTAP que limpam `gastos` usam `session_replication_role = replica` só dentro da transação do teste. Mutações conferidas: tirar o filtro de estornado das views e tirar a checagem de gestor da RPC derrubam o pgTAP.
+
 ## T8: Fechamento definitivo do rateio e GASTOS EXTRAS
 **Descrição:** criar a tabela `rateio` (uma linha só, com `fechado_em`); a RPC `fechar_rateio()`, que grava `valor_figurino_centavos` de cada brincante; um trigger que impede reabrir; e um trigger que marca `extra = true` em gastos inseridos após o fechamento. Tela de resumo com confirmação digitando "FECHAR".
 **Critérios de aceite:**

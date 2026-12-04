@@ -64,3 +64,33 @@ it('Diretoria não lança gasto; brincante não vê gastos nem custos', async ()
   expect((await maria.from('custo_por_tipo').select('tipo_id')).data).toEqual([]);
   expect((await maria.from('resumo_rateio').select('total_brincantes')).data).toEqual([]);
 });
+
+it('estorno: gestor estorna, o custo volta e a lista mostra quem estornou e por quê', async () => {
+  const { data: dama } = await gestor.from('tipos_figurino').select('id').eq('nome', 'Dama').single();
+  const antes = await custoDaDama();
+  const { data: lancado } = await gestor
+    .from('gastos')
+    .insert({ descricao: 'Digitado errado', categoria: 'material', valor_centavos: 99999, tipo_figurino_id: dama!.id })
+    .select('id')
+    .single();
+
+  expect((await diretoria.rpc('estornar_gasto', { p_gasto: lancado!.id, p_motivo: 'Tentativa' })).error?.code).toBe('42501');
+  expect((await gestor.rpc('estornar_gasto', { p_gasto: lancado!.id, p_motivo: 'Valor errado' })).error).toBeNull();
+  expect((await gestor.rpc('estornar_gasto', { p_gasto: lancado!.id, p_motivo: 'De novo' })).error?.code).toBe('QFE01');
+
+  expect(await custoDaDama()).toEqual(antes);
+  const { data, error } = await diretoria
+    .from('gastos')
+    .select(
+      'motivoEstorno:motivo_estorno, criadoPor:pessoas!gastos_criado_por_fkey(nome), ' +
+        'estornadoPor:pessoas!gastos_estornado_por_fkey(nome)',
+    )
+    .eq('id', lancado!.id)
+    .single();
+  expect(error).toBeNull();
+  expect(data).toEqual({
+    motivoEstorno: 'Valor errado',
+    criadoPor: { nome: 'Tesoureiro-chefe' },
+    estornadoPor: { nome: 'Tesoureiro-chefe' },
+  });
+});

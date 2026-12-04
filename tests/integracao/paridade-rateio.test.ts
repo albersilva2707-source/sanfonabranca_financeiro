@@ -27,7 +27,7 @@ async function rateioPeloDominio() {
     gestor.from('pessoas').select('tipo_figurino_id, ativo'),
   );
   const gastos = await ler<{ valor_centavos: number; categoria: Categoria; tipo_figurino_id: string | null }>(
-    gestor.from('gastos').select('valor_centavos, categoria, tipo_figurino_id').eq('extra', false),
+    gestor.from('gastos').select('valor_centavos, categoria, tipo_figurino_id').eq('extra', false).is('estornado_em', null),
   );
   return calcularRateio({
     tipos: tipos.map((t) => ({ id: t.id, valorFixadoCentavos: t.valor_fixado_centavos })),
@@ -47,13 +47,16 @@ it('views e domínio calculam o mesmo rateio, inclusive com valores que não div
   const dama = tipos.find((t) => t.nome === 'Dama')!;
   const noiva = tipos.find((t) => t.nome === 'Noiva')!;
   const centavosQuebrados = () => 1 + Math.floor(Math.random() * 99_999);
-  const { error } = await gestor.from('gastos').insert([
+  const { data: lancados, error } = await gestor.from('gastos').insert([
     { descricao: 'Paridade material', categoria: 'material', valor_centavos: centavosQuebrados(), tipo_figurino_id: dama.id },
     { descricao: 'Paridade noiva', categoria: 'material', valor_centavos: centavosQuebrados(), tipo_figurino_id: noiva.id },
     { descricao: 'Paridade geral', categoria: 'alimentacao', valor_centavos: centavosQuebrados() },
     { descricao: 'Paridade transporte do tipo', categoria: 'transporte', valor_centavos: centavosQuebrados(), tipo_figurino_id: dama.id },
-  ]);
+  ]).select('id');
   expect(error).toBeNull();
+  // um gasto lançado errado e estornado não pode entrar em nenhum dos dois cálculos
+  const estorno = await gestor.rpc('estornar_gasto', { p_gasto: lancados![0].id, p_motivo: 'Teste de paridade' });
+  expect(estorno.error).toBeNull();
 
   const dominio = await rateioPeloDominio();
   const { porTipo, resumo } = await rateioPelasViews();

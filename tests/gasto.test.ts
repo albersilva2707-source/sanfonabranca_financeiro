@@ -1,10 +1,14 @@
 import {
   CATEGORIAS,
+  esquemaEstorno,
   esquemaGasto,
   formatarData,
+  formatarDataLocal,
+  formatarQuantidade,
   hojeNoCampo,
   lerData,
   lerQuantidade,
+  mensagemErroEstorno,
   mensagemErroGasto,
   ROTULO_CATEGORIA,
   totalPorQuantidade,
@@ -168,5 +172,41 @@ describe('mensagemErroGasto', () => {
 
   it('tem uma mensagem genérica para o resto', () => {
     expect(mensagemErroGasto({ code: '22003' })).toBe('Não foi possível lançar o gasto. Tente de novo.');
+  });
+});
+describe('esquemaEstorno', () => {
+  it('limpa o motivo', () => {
+    expect(esquemaEstorno.parse({ motivo: '  Valor errado ' })).toEqual({ motivo: 'Valor errado' });
+  });
+
+  it('exige um motivo de verdade, de até 200 caracteres', () => {
+    expect(esquemaEstorno.safeParse({ motivo: ' ok ' }).error?.issues[0].message).toBe(
+      'Informe o motivo (pelo menos 3 letras).',
+    );
+    expect(esquemaEstorno.safeParse({ motivo: 'a'.repeat(201) }).error?.issues[0].message).toBe('Use até 200 caracteres.');
+  });
+});
+
+describe('mensagemErroEstorno', () => {
+  it('traduz os erros do banco', () => {
+    expect(mensagemErroEstorno({ code: 'QFE01' })).toBe('Este gasto já foi estornado.');
+    expect(mensagemErroEstorno({ code: 'QFE02' })).toBe('Gasto não encontrado.');
+    expect(mensagemErroEstorno({ code: '42501' })).toBe('Só gestores podem estornar gastos.');
+    expect(mensagemErroEstorno({ code: '22023' })).toBe('Informe o motivo do estorno (3 a 200 caracteres).');
+  });
+
+  it('tem uma mensagem genérica para o resto', () => {
+    expect(mensagemErroEstorno({ code: 'PGRST000' })).toBe('Não foi possível estornar. Tente de novo.');
+  });
+});
+describe('formatarQuantidade / formatarDataLocal', () => {
+  it('mostra a quantidade como se digita, sem zeros sobrando', () => {
+    expect(formatarQuantidade(2.5)).toBe('2,5');
+    expect(formatarQuantidade(30)).toBe('30');
+    expect(formatarQuantidade(1.005)).toBe('1,005');
+  });
+
+  it('mostra um instante como a data do celular', () => {
+    expect(formatarDataLocal(new Date(2026, 4, 3, 23, 59))).toBe('03/05/2026');
   });
 });

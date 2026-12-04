@@ -24,6 +24,10 @@ const GASTOS = [
     quantidade: null,
     valorUnitarioCentavos: null,
     tipo: { nome: 'Dama' },
+    criadoPor: { nome: 'Tesoureiro' },
+    estornadoEm: null,
+    motivoEstorno: null,
+    estornadoPor: null,
   },
   {
     id: 'g2',
@@ -36,6 +40,10 @@ const GASTOS = [
     quantidade: null,
     valorUnitarioCentavos: null,
     tipo: null,
+    criadoPor: { nome: 'Tesoureiro' },
+    estornadoEm: '2026-06-11T10:00:00+00:00',
+    motivoEstorno: 'Lançado em dobro',
+    estornadoPor: { nome: 'Tesoureiro' },
   },
 ];
 
@@ -73,6 +81,7 @@ it('Diretoria vê os gastos com valor, data, categoria e figurino, sem poder lan
   expect(screen.getByText('02/05/2026 · Material · Dama')).toBeOnTheScreen();
   expect(screen.getByText('10/06/2026 · Combustível · Despesa geral')).toBeOnTheScreen();
   expect(screen.getByText('GASTO EXTRA')).toBeOnTheScreen();
+  expect(screen.getByText('ESTORNADO · Lançado em dobro')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Lançar gasto' })).toBeNull();
 });
 
@@ -87,16 +96,19 @@ it('gestor abre o lançamento', async () => {
 it('filtra por categoria e por figurino no servidor', async () => {
   comPapel('diretoria');
   await render(<Gastos />);
-  expect(useGastos).toHaveBeenLastCalledWith({ categoria: undefined, tipoId: undefined });
+  expect(useGastos).toHaveBeenLastCalledWith({ categoria: undefined, tipoId: undefined, situacao: undefined });
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Combustível' }));
-  expect(useGastos).toHaveBeenLastCalledWith({ categoria: 'combustivel', tipoId: undefined });
+  expect(useGastos).toHaveBeenLastCalledWith({ categoria: 'combustivel', tipoId: undefined, situacao: undefined });
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Dama' }));
-  expect(useGastos).toHaveBeenLastCalledWith({ categoria: 'combustivel', tipoId: 't1' });
+  expect(useGastos).toHaveBeenLastCalledWith({ categoria: 'combustivel', tipoId: 't1', situacao: undefined });
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Estornados' }));
+  expect(useGastos).toHaveBeenLastCalledWith({ categoria: 'combustivel', tipoId: 't1', situacao: 'estornados' });
 
   await fireEvent.press(screen.getAllByRole('radio', { name: 'Todas' })[0]);
-  expect(useGastos).toHaveBeenLastCalledWith({ categoria: undefined, tipoId: 't1' });
+  expect(useGastos).toHaveBeenLastCalledWith({ categoria: undefined, tipoId: 't1', situacao: 'estornados' });
 });
 
 it('sem resultado no filtro, diz isso', async () => {
@@ -107,4 +119,12 @@ it('sem resultado no filtro, diz isso', async () => {
   expect(screen.getByText('Nenhum gasto lançado ainda.')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Material' }));
   expect(screen.getByText('Nenhum gasto com estes filtros.')).toBeOnTheScreen();
+});
+
+it('tocar num gasto abre o detalhe', async () => {
+  comPapel('diretoria');
+  await render(<Gastos />);
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Cetim/ }));
+  expect(mockIr).toHaveBeenCalledWith({ pathname: '/gastos/[id]', params: { id: 'g1' } });
 });
