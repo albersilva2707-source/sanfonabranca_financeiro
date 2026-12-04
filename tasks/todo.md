@@ -1,0 +1,306 @@
+# Tarefas: Controle Financeiro de Quadrilha Junina — V1
+
+Plano: `tasks/plan.md` · Spec: `SPEC.md`
+Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint`
+
+---
+
+## Fase 0: Ambiente
+
+## T0: Preparar o computador e as contas
+**Descrição:** instalar as ferramentas que faltam nesta máquina e criar as contas gratuitas necessárias para desenvolver.
+**Critérios de aceite:**
+- [x] `node --version` (LTS), `npm --version` e `git --version` funcionam no terminal: Node 26.14.0, npm 11.21.3, Git 2.56.1
+- [x] Docker Desktop instalado e rodando: Docker 29.10.1, `hello-world` executou
+- [ ] App **Expo Go** instalado em um celular de teste (ação do usuário)
+**Verificação:**
+- [x] Manual: os comandos acima respondem com uma versão
+**Dependências:** nenhuma
+**Arquivos:** nenhum (instalações)
+**Tamanho:** XS · ⚠️ instalar programas exige a sua permissão
+
+---
+
+## Fase 1: Fundação e acesso
+
+## T1: Criar o projeto Expo, configurar lint e testes, e criar `money.ts`
+**Descrição:** criar o app Expo com TypeScript e Expo Router, configurar ESLint e Jest, e criar `src/lib/money.ts` (centavos ↔ "R$ 1.234,56", e leitura do que o usuário digita).
+**Critérios de aceite:**
+- [ ] `npx expo start` abre uma tela inicial no Expo Go (pendente: depende do Expo Go no celular; o bundle Android já gera com `npx expo export`)
+- [x] `formatarReais(123456) === "R$ 1.234,56"` e `lerReais("1.234,56") === 123456`
+- [x] Entradas inválidas são rejeitadas: vazio, negativo, mais de 2 casas decimais (`lerReais` devolve `null`; "10.50" também é recusado por ser ambíguo)
+**Verificação:**
+- [x] `npm test`, `npx tsc --noEmit` e `npm run lint` passam (19 testes, cobertura 100% em `money.ts`)
+**Dependências:** T0
+**Arquivos:** `package.json`, `src/app/_layout.tsx`, `src/lib/money.ts`, `tests/money.test.ts`, configs
+**Tamanho:** S
+**Notas:** Expo SDK 58 põe as telas em `src/app/` (não `app/`); os caminhos das próximas tarefas seguem essa pasta. Em T5, incluir `./src/domain/` no `coverageThreshold` do `package.json`.
+
+## T2: Schema base de pessoas e papéis, com RLS
+**Descrição:** `supabase init`, primeira migração com o enum `papel` (`gestor`, `diretoria`, `brincante`), a tabela `pessoas` (id = auth.users.id, nome, email, papel, ativo), as funções `papel_atual()`, `is_gestor()` e `is_diretoria()`, as políticas RLS e um trigger que impede ficar sem nenhum gestor. Também cria o roteiro de testes de RLS.
+**Critérios de aceite:**
+- [ ] Brincante lê só a própria linha; Diretoria lê todas; só o gestor insere ou altera
+- [ ] Rebaixar ou inativar o último gestor gera um erro
+- [ ] Existe um roteiro de teste de RLS que roda contra o banco local
+**Verificação:**
+- [ ] `npx supabase db reset` aplica a migração sem erro
+- [ ] `npm run test:rls` passa
+**Dependências:** T1
+**Arquivos:** `supabase/migrations/0001_pessoas.sql`, `supabase/seed.sql`, `tests/rls/pessoas.test.ts`
+**Tamanho:** M
+
+## T3: Login por e-mail com código, levando cada papel à sua tela
+**Descrição:** tela de login (e-mail → código de 6 dígitos) usando `signInWithOtp({ shouldCreateUser: false })`, sessão persistente, e roteamento: gestor e Diretoria vão para `(diretoria)`, brincante vai para `(brincante)`. Inclui o botão "Sair".
+**Critérios de aceite:**
+- [ ] E-mail cadastrado recebe o código (no Inbucket local) e entra
+- [ ] E-mail não cadastrado vê uma mensagem clara e não entra (critério 7d)
+- [ ] Fechar e reabrir o app mantém a sessão
+**Verificação:**
+- [ ] Teste de tela do login com o Supabase simulado
+- [ ] Manual: entrar com os 3 papéis do seed e ver a área certa
+**Dependências:** T2
+**Arquivos:** `src/data/supabase.ts`, `src/data/auth.ts`, `app/login.tsx`, `app/(diretoria)/_layout.tsx`, `app/(brincante)/_layout.tsx`
+**Tamanho:** M
+
+## T4: Tela "Usuários e papéis"
+**Descrição:** criar uma Edge Function `cadastrar-pessoa`, que valida se quem chama é gestor e cria o usuário no Auth e a linha em `pessoas`. Criar também a tela, só para gestor, que lista, cadastra e muda o papel de cada pessoa.
+**Critérios de aceite:**
+- [ ] Gestor cadastra nome, e-mail e papel, e a pessoa consegue entrar em seguida
+- [ ] Diretoria (consulta) e brincante recebem erro 403 da função e não veem a tela
+- [ ] E-mail duplicado gera uma mensagem amigável
+**Verificação:**
+- [ ] Teste da Edge Function (gestor permitido; outros papéis negados)
+- [ ] Manual: cadastrar um brincante e entrar com ele
+**Dependências:** T3
+**Arquivos:** `supabase/functions/cadastrar-pessoa/index.ts`, `app/(diretoria)/usuarios.tsx`, `src/data/pessoas.ts`
+**Tamanho:** M
+
+### ✅ Checkpoint 1
+- [ ] Testes, typecheck e lint passam
+- [ ] Login funciona para os 3 papéis; e-mail desconhecido é barrado
+- [ ] Revisão com você antes da Fase 2
+
+---
+
+## Fase 2: Custos e rateio
+
+## T5: Domínio do rateio (funções puras)
+**Descrição:** em `src/domain/rateio.ts`, calcular o custo por brincante: parte do tipo + parte das despesas gerais, cada uma arredondada para cima; aplicar o valor fixado manualmente; calcular a sobra de arredondamento. Inativos contam no rateio.
+**Critérios de aceite:**
+- [ ] Exemplo da spec: 10 damas / 40 brincantes / R$ 1.500 / R$ 800 → R$ 170 (critério 2)
+- [ ] R$ 100 ÷ 3 → R$ 33,34 cada e sobra de R$ 0,02 (critério 2c)
+- [ ] O valor fixado substitui o calculado, e a diferença é informada
+**Verificação:**
+- [ ] `npm test -- rateio` com cobertura ≥ 95%
+**Dependências:** T1
+**Arquivos:** `src/domain/rateio.ts`, `src/domain/tipos.ts`, `tests/domain/rateio.test.ts`
+**Tamanho:** S
+
+## T6: Tipos de figurino e atribuição aos brincantes
+**Descrição:** criar a tabela `tipos_figurino` (nome, valor_fixado_centavos opcional) e a coluna `tipo_figurino_id` em `pessoas`, com RLS. Criar a tela de cadastro de tipos e a escolha do tipo no detalhe do brincante.
+**Critérios de aceite:**
+- [ ] Gestor cria os tipos "Dama", "Cavalheiro" e "Noiva" e atribui um tipo a cada brincante
+- [ ] Diretoria vê os tipos, mas não edita
+**Verificação:**
+- [ ] Teste RLS de `tipos_figurino`
+- [ ] Manual: criar um tipo e atribuir a um brincante
+**Dependências:** T2, T5
+**Arquivos:** `supabase/migrations/0002_tipos.sql`, `app/(diretoria)/figurinos/index.tsx`, `src/data/tipos.ts`, `tests/rls/tipos.test.ts`
+**Tamanho:** M
+
+## T7: Gastos e custo por tipo (tela Figurinos)
+**Descrição:** criar a tabela `gastos` (descrição, categoria, valor_centavos, data, tipo opcional, quantidade e valor unitário opcionais, extra, criado_por), a view `custo_por_tipo`, a tela Gastos (lista, cadastro e filtros) e o detalhe do tipo de figurino com materiais, parte geral e total.
+**Critérios de aceite:**
+- [ ] Com o rateio aberto, um gasto de "Dama" atualiza na hora o custo de Dama e o total geral (critério 1)
+- [ ] As 5 categorias da spec estão disponíveis; sem tipo = despesa geral
+- [ ] O valor da view bate com o `src/domain/rateio.ts` para o mesmo conjunto de dados
+**Verificação:**
+- [ ] Teste de paridade SQL × domínio
+- [ ] Manual: lançar gastos e conferir a tela Figurinos
+**Dependências:** T6
+**Arquivos:** `supabase/migrations/0003_gastos.sql`, `app/(diretoria)/gastos.tsx`, `app/(diretoria)/figurinos/[id].tsx`, `src/data/gastos.ts`, `tests/paridade/rateio.test.ts`
+**Tamanho:** M
+
+## T8: Fechamento definitivo do rateio e GASTOS EXTRAS
+**Descrição:** criar a tabela `rateio` (uma linha só, com `fechado_em`); a RPC `fechar_rateio()`, que grava `valor_figurino_centavos` de cada brincante; um trigger que impede reabrir; e um trigger que marca `extra = true` em gastos inseridos após o fechamento. Tela de resumo com confirmação digitando "FECHAR".
+**Critérios de aceite:**
+- [ ] Depois de fechar, um gasto de R$ 100 não muda nenhum débito e fica marcado como extra (critério 2b)
+- [ ] Não existe botão de reabrir, e `UPDATE rateio SET fechado_em = null` é recusado pelo banco (critério 2d)
+- [ ] Só o gestor consegue chamar `fechar_rateio()`
+**Verificação:**
+- [ ] Testes SQL dos triggers e da RPC
+- [ ] Manual: fechar no banco local e tentar lançar um gasto
+**Dependências:** T7
+**Arquivos:** `supabase/migrations/0004_fechamento.sql`, `app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `tests/rls/fechamento.test.ts`
+**Tamanho:** M
+
+## T9: Relatório de gastos
+**Descrição:** tela com o total por categoria, o total rateado, a sobra de arredondamento, a seção **GASTOS EXTRAS** (lista e total) e o total geral.
+**Critérios de aceite:**
+- [ ] Total rateado + GASTOS EXTRAS = total geral
+- [ ] A sobra de arredondamento aparece (critério 2c)
+**Verificação:**
+- [ ] Teste de tela com dados fixos
+- [ ] Manual: conferir os números com a tela de Gastos
+**Dependências:** T8
+**Arquivos:** `supabase/migrations/0005_relatorio_view.sql`, `app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`
+**Tamanho:** S
+
+### ✅ Checkpoint 2
+- [ ] Critérios 1, 2, 2b, 2c e 2d passando
+- [ ] Revisão com você (em especial a tela de fechamento, por ser irreversível)
+
+---
+
+## Fase 3: Financeiro
+
+## T10: Domínio do saldo e das parcelas (funções puras)
+**Descrição:** em `src/domain/saldo.ts` e `parcelas.ts`, calcular débito, créditos, pago, restante e crédito a favor. Pagamento abate da parcela mais antiga para a mais nova; outros créditos abatem a partir das parcelas finais. Status das parcelas `aberta`, `parcial`, `paga`, `atrasada`. Isenção total ou parcial (R$ ou %). Estornos anulam o lançamento original.
+**Critérios de aceite:**
+- [ ] R$ 80 com parcelas de R$ 50 → 1ª `paga`, 2ª `parcial` (R$ 30) (critério 3)
+- [ ] Isenção total → restante R$ 0,00 (critério 5)
+- [ ] Estorno de pagamento parcial volta ao estado anterior (critério 6)
+**Verificação:**
+- [ ] `npm test -- domain` com cobertura ≥ 95%
+**Dependências:** T5
+**Arquivos:** `src/domain/saldo.ts`, `src/domain/parcelas.ts`, `tests/domain/saldo.test.ts`, `tests/domain/parcelas.test.ts`
+**Tamanho:** S
+
+## T11: Gerar parcelamento e editar vencimentos
+**Descrição:** criar a tabela `parcelas` e a RPC `gerar_parcelas(brincante, quantidade, primeiro_vencimento)`, permitida só depois do fechamento. As parcelas são mensais, com vencimentos editáveis. A tela fica no detalhe do brincante.
+**Critérios de aceite:**
+- [ ] R$ 170 em 3 parcelas soma exatamente R$ 170 (o centavo de ajuste fica na última)
+- [ ] Gerar parcelas antes do fechamento é recusado
+- [ ] Gestor edita um vencimento; Diretoria só vê
+**Verificação:**
+- [ ] Testes da RPC e de RLS
+- [ ] Manual: parcelar um brincante
+**Dependências:** T8, T10
+**Arquivos:** `supabase/migrations/0006_parcelas.sql`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`
+**Tamanho:** M
+
+## T12: Livro-caixa, lançamento de pagamento com baixa automática, e estorno
+**Descrição:** criar a tabela `lancamentos` (tipo, valor_centavos, brincante, criado_por, criado_em, estorno_de, motivo), com trigger que bloqueia UPDATE/DELETE; a view `saldo_brincante`; as RPCs `lancar_pagamento` e `estornar`; a tela Lançar (aba Pagamento); e o pago/restante no detalhe do brincante.
+**Critérios de aceite:**
+- [ ] Lançar um pagamento atualiza na hora o pago, o restante e o status das parcelas (critério 3)
+- [ ] Estornar exige motivo; o original e o estorno aparecem; o saldo volta ao estado anterior (critério 6)
+- [ ] `DELETE`/`UPDATE` em `lancamentos` é recusado pelo banco
+**Verificação:**
+- [ ] Teste de paridade: `saldo_brincante` (SQL) = `src/domain/saldo.ts`
+- [ ] Testes de RLS e dos triggers
+- [ ] Manual: pagar e estornar no celular
+**Dependências:** T11
+**Arquivos:** `supabase/migrations/0007_lancamentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`, `tests/paridade/saldo.test.ts`
+**Tamanho:** M
+
+## T13: Ajuda braçal e isenção
+**Descrição:** abas "Ajuda braçal" (descrição + R$) e "Isenção" (total, ou parcial em R$ ou %, com motivo obrigatório) na tela Lançar, por RPC. A isenção em % é convertida para R$ no momento do lançamento.
+**Critérios de aceite:**
+- [ ] Ajuda braçal de R$ 30 reduz o restante em R$ 30 a partir das parcelas finais
+- [ ] Isenção total zera o restante; sem motivo, não salva (critério 5)
+**Verificação:**
+- [ ] Testes das RPCs
+- [ ] Manual: lançar os dois tipos
+**Dependências:** T12
+**Arquivos:** `supabase/migrations/0008_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
+**Tamanho:** S
+
+## T14: Rifas (beneficiário livre, divisão, troca)
+**Descrição:** criar as tabelas `rifas` e `vendas_rifa`; a RPC `lancar_venda_rifa(venda, divisao[])`, que valida soma = valor da venda e gera um crédito por beneficiário; e a RPC `trocar_beneficiarios`, que estorna e cria novos créditos. Criar a tela Rifas e a aba "Rifa" em Lançar, com o atalho "dividir igualmente".
+**Critérios de aceite:**
+- [ ] Venda sem troca credita quem vendeu; não existe opção "grupo" (critério 4)
+- [ ] Trocar o beneficiário de B para C gera 3 lançamentos e o saldo de A não muda (critério 4b)
+- [ ] Divisão R$ 30 + R$ 20 funciona; somas de R$ 49 ou R$ 51 são recusadas no app e no banco (critério 4c)
+**Verificação:**
+- [ ] Testes das RPCs (incluindo soma inválida chamada direto no banco)
+- [ ] Manual: lançar, dividir e trocar
+**Dependências:** T12
+**Arquivos:** `supabase/migrations/0009_rifas.sql`, `app/(diretoria)/rifas.tsx`, `app/(diretoria)/lancar.tsx`, `src/data/rifas.ts`, `src/domain/divisao.ts`
+**Tamanho:** M
+
+### ✅ Checkpoint 3
+- [ ] Critérios 3, 4, 4b, 4c, 5 e 6 passando
+- [ ] Paridade SQL × domínio verde
+- [ ] Revisão com você
+
+---
+
+## Fase 4: Visões
+
+## T15: Tela "Meu figurino" (brincante)
+**Descrição:** tela inicial do brincante, com tipo e valor do figurino, pago, restante, barra de progresso, crédito a favor e próximas parcelas.
+**Critérios de aceite:**
+- [ ] Os valores batem com os que a Diretoria vê para o mesmo brincante
+- [ ] Mostra corretamente o estado "rateio ainda aberto" (valor provisório)
+**Verificação:**
+- [ ] Teste de tela
+- [ ] Manual: entrar como brincante do seed
+**Dependências:** T12
+**Arquivos:** `app/(brincante)/index.tsx`, `src/components/ProgressoPagamento.tsx`
+**Tamanho:** S
+
+## T16: Histórico com filtros, autor e paginação
+**Descrição:** tela única de histórico. A Diretoria vê todos, com filtros por brincante, tipo e período; o brincante vê só o seu. Cada lançamento mostra o autor, a data e o vínculo com o estorno. A lista carrega aos poucos.
+**Critérios de aceite:**
+- [ ] O estorno aparece ligado ao lançamento original
+- [ ] O brincante não consegue filtrar para outro brincante (a RLS garante)
+- [ ] A rolagem com 1.000 lançamentos de seed fica fluida
+**Verificação:**
+- [ ] Teste de tela com filtros
+- [ ] Manual: rolar o histórico com o seed grande
+**Dependências:** T12
+**Arquivos:** `app/historico.tsx`, `src/data/historico.ts`, `src/components/ItemLancamento.tsx`
+**Tamanho:** M
+
+## T17: Painel da Diretoria, lista de brincantes com busca, e inativação
+**Descrição:** painel com total gasto, arrecadado e a receber, inadimplentes e status do rateio. Lista de brincantes com busca por nome, paginação e saldo de cada um. Ação "marcar inativo", só para gestor.
+**Critérios de aceite:**
+- [ ] Com 200 brincantes de seed, a busca por nome responde em menos de 1 s
+- [ ] Um inativo mantém a dívida, as parcelas e o acesso ao app
+- [ ] Os totais do painel batem com o relatório e com a soma dos saldos
+**Verificação:**
+- [ ] Teste de tela do painel
+- [ ] Manual: inativar um brincante e conferir o saldo
+**Dependências:** T12
+**Arquivos:** `app/(diretoria)/index.tsx`, `app/(diretoria)/brincantes/index.tsx`, `src/data/painel.ts`, `supabase/migrations/0010_painel_view.sql`
+**Tamanho:** M
+
+## T18: Auditoria de RLS e modo somente leitura da Diretoria (consulta)
+**Descrição:** revisar todas as tabelas, views e RPCs. Completar os testes de RLS por papel. Esconder todos os botões de edição para a Diretoria (consulta).
+**Critérios de aceite:**
+- [ ] O brincante A não lê nada do brincante B, em nenhuma tabela ou view (critério 7)
+- [ ] A Diretoria (consulta) lê tudo e não grava nada, nem por chamada direta à API (critério 7b)
+- [ ] O figurinista (gestor) faz tudo que o tesoureiro-chefe faz (critério 7c)
+**Verificação:**
+- [ ] `npm run test:rls` cobre todas as tabelas e RPCs
+- [ ] Manual: navegar como Diretoria (consulta) sem ver nenhum botão de edição
+**Dependências:** T13, T14, T15, T16, T17
+**Arquivos:** `tests/rls/*.test.ts`, `src/components/SoGestor.tsx`, ajustes pontuais nas telas
+**Tamanho:** M
+
+### ✅ Checkpoint 4
+- [ ] Critérios 7, 7b, 7c e 7d passando
+- [ ] Fluxo completo testado no Expo Go: cadastro → gastos → fechamento → parcelas → pagamentos → histórico
+- [ ] Revisão com você
+
+---
+
+## Fase 5: Entrega
+
+## T19: Supabase de produção, provedor de e-mail e builds Android/iOS
+**Descrição:** criar o projeto Supabase de produção e aplicar as migrações; configurar o SMTP (Resend) e o modelo do e-mail com o código; gerar os builds EAS `preview` para Android (APK) e iOS (TestFlight, se houver conta Apple). Documentar no README como instalar.
+**Critérios de aceite:**
+- [ ] O código de login chega no e-mail real em menos de 1 minuto
+- [ ] O APK instala e funciona em um Android real; o iOS funciona via TestFlight, ou fica registrado como pendente da conta Apple (critério 8)
+- [ ] Nenhuma chave secreta no repositório nem no app
+**Verificação:**
+- [ ] Manual: login e um pagamento de ponta a ponta em produção
+- [ ] Varredura de segredos no repositório
+**Dependências:** T18 · ⚠️ **perguntar antes:** contratar o provedor de e-mail e a conta Apple
+**Arquivos:** `eas.json`, `app.json`, `README.md`, `.env.example`
+**Tamanho:** M
+
+### ✅ Checkpoint final
+- [ ] Todos os critérios de aceite da spec passando
+- [ ] App instalado em um Android e um iPhone reais
+- [ ] Pronto para a Diretoria usar
