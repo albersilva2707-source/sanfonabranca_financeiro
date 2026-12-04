@@ -27,6 +27,8 @@ type Sessao = {
   /** Logado, mas não foi possível ler o cadastro (ex.: sem internet). */
   semConexao: boolean;
   tentarDeNovo: () => void;
+  /** Relê o próprio cadastro (ex.: depois de mudar o próprio papel). */
+  recarregarPessoa: () => void;
   /** Envia o código de 6 dígitos. Devolve uma mensagem de erro, ou null se deu certo. */
   enviarCodigo: (email: string) => Promise<string | null>;
   /** Confere o código. Devolve uma mensagem de erro, ou null se entrou. */
@@ -122,6 +124,7 @@ export function SessaoProvider({ children }: PropsWithChildren) {
         area,
         semConexao,
         tentarDeNovo: () => setTentativa((t) => t + 1),
+        recarregarPessoa: () => setTentativa((t) => t + 1),
         enviarCodigo,
         confirmarCodigo,
         sair,

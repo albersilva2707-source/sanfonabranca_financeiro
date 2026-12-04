@@ -2,19 +2,21 @@ import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-na
 
 import { alvoToque, cores, espaco, raio } from './tema';
 
-type Props = Omit<TextInputProps, 'style'> & { rotulo: string };
+type Props = Omit<TextInputProps, 'style'> & { rotulo: string; erro?: string };
 
 /** Campo com rótulo visível; o rótulo também é o nome lido pelo leitor de tela. */
-export function CampoTexto({ rotulo, ...props }: Props) {
+export function CampoTexto({ rotulo, erro, ...props }: Props) {
   return (
     <View style={styles.grupo}>
       <Text style={styles.rotulo}>{rotulo}</Text>
       <TextInput
         accessibilityLabel={rotulo}
+        accessibilityHint={erro}
         placeholderTextColor={cores.textoSecundario}
-        style={styles.campo}
+        style={[styles.campo, erro ? styles.campoComErro : null]}
         {...props}
       />
+      {erro ? <Text style={styles.erroCampo}>{erro}</Text> : null}
     </View>
   );
 }
@@ -42,6 +44,8 @@ const styles = StyleSheet.create({
     color: cores.texto,
     backgroundColor: cores.fundo,
   },
+  campoComErro: { borderColor: cores.erro, borderWidth: 2 },
+  erroCampo: { fontSize: 14, color: cores.erro },
   erro: {
     color: cores.erro,
     backgroundColor: cores.fundoErro,

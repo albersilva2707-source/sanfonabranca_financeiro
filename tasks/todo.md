@@ -68,19 +68,21 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T4: Tela "Usuários e papéis"
 **Descrição:** criar uma Edge Function `cadastrar-pessoa`, que valida se quem chama é gestor e cria o usuário no Auth e a linha em `pessoas`. Criar também a tela, só para gestor, que lista, cadastra e muda o papel de cada pessoa.
 **Critérios de aceite:**
-- [ ] Gestor cadastra nome, e-mail e papel, e a pessoa consegue entrar em seguida
-- [ ] Diretoria (consulta) e brincante recebem erro 403 da função e não veem a tela
-- [ ] E-mail duplicado gera uma mensagem amigável
+- [x] Gestor cadastra nome, e-mail e papel, e a pessoa consegue entrar em seguida
+- [x] Diretoria (consulta) e brincante recebem erro 403 da função e não veem a tela
+- [x] E-mail duplicado gera uma mensagem amigável (409 `EMAIL_JA_CADASTRADO`)
 **Verificação:**
-- [ ] Teste da Edge Function (gestor permitido; outros papéis negados)
-- [ ] Manual: cadastrar um brincante e entrar com ele
+- [x] Teste da Edge Function (gestor permitido; outros papéis negados): `npm run test:integracao` (15 testes, contra o Supabase local)
+- [x] Prova da segunda camada: sem a checagem na função, a RLS barra a gravação e o login criado é desfeito
+- [ ] Manual: cadastrar um brincante e entrar com ele no celular (pendente: Expo Go; o fluxo já é coberto pelo teste de integração)
 **Dependências:** T3
-**Arquivos:** `supabase/functions/cadastrar-pessoa/index.ts`, `app/(diretoria)/usuarios.tsx`, `src/data/pessoas.ts`
+**Arquivos:** `supabase/functions/cadastrar-pessoa/index.ts`, `src/app/(diretoria)/usuarios/{index,nova,[id]}.tsx`, `src/data/pessoas.ts`, `src/lib/pessoa.ts`, `src/components/SeletorPapel.tsx`, `tests/integracao/*`
 **Tamanho:** M
+**Notas:** a função usa `withSupabase({ auth: 'user' })` (`@supabase/server`); a chave de administrador só cria/desfaz o login, e a linha em `pessoas` é gravada como o gestor (RLS confere de novo). Busca remove `*` porque o PostgREST o transforma em curinga. Ao sair, o cache de dados do app é apagado.
 
 ### ✅ Checkpoint 1
-- [ ] Testes, typecheck e lint passam
-- [ ] Login funciona para os 3 papéis; e-mail desconhecido é barrado
+- [x] Testes, typecheck e lint passam (59 unitários, 15 integração, 19 RLS)
+- [ ] Login funciona para os 3 papéis; e-mail desconhecido é barrado (automatizado contra o Supabase local; falta conferir no celular)
 - [ ] Revisão com você antes da Fase 2
 
 ---

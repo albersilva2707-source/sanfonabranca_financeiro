@@ -1,4 +1,5 @@
-// Provisório (T3): o painel de verdade vem na T17.
+// Provisório (T3/T4): o painel de verdade vem na T17.
+import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
 
 import { Botao } from '@/components/Botao';
@@ -7,7 +8,9 @@ import { texto } from '@/components/tema';
 import { useSessao } from '@/data/auth';
 
 export default function Painel() {
+  const router = useRouter();
   const { pessoa, sair } = useSessao();
+  const gestor = pessoa?.papel === 'gestor';
   return (
     <Tela>
       <Text accessibilityRole="header" style={texto.titulo}>
@@ -15,8 +18,9 @@ export default function Painel() {
       </Text>
       <Text style={texto.corpo}>Olá, {pessoa?.nome}.</Text>
       <Text style={texto.pequeno}>
-        {pessoa?.papel === 'gestor' ? 'Você é gestor: pode lançar e alterar.' : 'Você tem acesso de consulta.'}
+        {gestor ? 'Você é gestor: pode lançar e alterar.' : 'Você tem acesso de consulta.'}
       </Text>
+      {gestor ? <Botao titulo="Usuários e papéis" onPress={() => router.push('/usuarios')} /> : null}
       <Botao titulo="Sair" variante="link" onPress={sair} />
     </Tela>
   );
