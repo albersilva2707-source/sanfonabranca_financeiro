@@ -1,9 +1,16 @@
 // Livro-caixa e saldo. A RLS decide quem lê (Diretoria tudo, cada pessoa o próprio);
-// gravar é só pelas RPCs lancar_pagamento e estornar_lancamento (só gestor).
+// gravar é só pelas RPCs lancar_pagamento, lancar_ajuda_bracal, lancar_isencao e
+// estornar_lancamento (só gestor).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Saldo, TipoLancamento } from '@/domain/tipos';
-import { mensagemErroEstornoLancamento, mensagemErroPagamento } from '@/lib/lancamento';
+import {
+  type DadosIsencao,
+  mensagemErroAjudaBracal,
+  mensagemErroEstornoLancamento,
+  mensagemErroIsencao,
+  mensagemErroPagamento,
+} from '@/lib/lancamento';
 
 import { supabase } from './supabase';
 
@@ -33,6 +40,10 @@ export type LancamentoDetalhe = {
   isencaoTotal: boolean;
   estornoDe: string | null;
   motivo: string | null;
+  /** Ajuda braçal: o trabalho feito. */
+  descricao: string | null;
+  /** Isenção em %: centésimos de ponto (3333 = 33,33%); o valor já vem em R$. */
+  percentualCentesimos: number | null;
   criadoEm: string;
   /** Vem vazio para quem não pode ler a pessoa que lançou (brincante). */
   criadoPor: { nome: string } | null;
@@ -42,7 +53,8 @@ export async function buscarLancamentos(pessoaId: string): Promise<LancamentoDet
   const { data, error } = await supabase
     .from('lancamentos')
     .select(
-      'id, tipo, valorCentavos:valor_centavos, isencaoTotal:isencao_total, estornoDe:estorno_de, motivo, ' +
+      'id, tipo, valorCentavos:valor_centavos, isencaoTotal:isencao_total, estornoDe:estorno_de, motivo, descricao, ' +
+        'percentualCentesimos:percentual_centesimos, ' +
         'criadoEm:criado_em, criadoPor:pessoas!lancamentos_criado_por_fkey(nome)',
     )
     .eq('pessoa_id', pessoaId)
@@ -71,6 +83,50 @@ export function useLancarPagamento() {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: lancarPagamento,
+    onSuccess: (_r, { pessoaId }) => invalidarPessoa(cliente, pessoaId),
+  });
+}
+
+export async function lancarAjudaBracal({
+  pessoaId,
+  descricao,
+  valorCentavos,
+}: {
+  pessoaId: string;
+  descricao: string;
+  valorCentavos: number;
+}) {
+  const { error } = await supabase.rpc('lancar_ajuda_bracal', {
+    p_pessoa: pessoaId,
+    p_descricao: descricao,
+    p_valor: valorCentavos,
+  });
+  if (error) throw new Error(mensagemErroAjudaBracal(error));
+}
+
+export function useLancarAjudaBracal() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: lancarAjudaBracal,
+    onSuccess: (_r, { pessoaId }) => invalidarPessoa(cliente, pessoaId),
+  });
+}
+
+export async function lancarIsencao(dados: DadosIsencao & { pessoaId: string }) {
+  const { error } = await supabase.rpc('lancar_isencao', {
+    p_pessoa: dados.pessoaId,
+    p_modo: dados.modo,
+    p_valor: dados.modo === 'valor' ? dados.valorCentavos : null,
+    p_percentual: dados.modo === 'percentual' ? dados.percentualCentesimos : null,
+    p_motivo: dados.motivo,
+  });
+  if (error) throw new Error(mensagemErroIsencao(error));
+}
+
+export function useLancarIsencao() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: lancarIsencao,
     onSuccess: (_r, { pessoaId }) => invalidarPessoa(cliente, pessoaId),
   });
 }

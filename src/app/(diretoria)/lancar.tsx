@@ -1,19 +1,31 @@
-// Lançar (só gestor): pagamento de um brincante pela RPC lancar_pagamento.
-// Vindo do detalhe do brincante, a pessoa já vem escolhida; do painel, busca pelo nome.
+// Lançar (só gestor): pagamento, ajuda braçal ou isenção de uma pessoa, pelas RPCs
+// lancar_pagamento, lancar_ajuda_bracal e lancar_isencao. Vindo do detalhe do brincante,
+// a pessoa já vem escolhida; do painel, busca pelo nome.
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/components/Botao';
 import { CampoTexto, MensagemErro } from '@/components/CampoTexto';
+import { GrupoRadio, type OpcaoRadio } from '@/components/GrupoRadio';
 import { Tela } from '@/components/Tela';
 import { alvoToque, cores, espaco, texto } from '@/components/tema';
-import { useLancarPagamento, useSaldo } from '@/data/lancamentos';
-import { useFigurinoDaPessoa } from '@/data/parcelas';
+import { useLancarAjudaBracal, useLancarIsencao, useLancarPagamento, useSaldo } from '@/data/lancamentos';
+import { type FigurinoDaPessoa, useFigurinoDaPessoa } from '@/data/parcelas';
 import { usePessoas } from '@/data/pessoas';
-import { esquemaPagamento, type DadosPagamento } from '@/lib/lancamento';
+import {
+  type CamposIsencao,
+  type DadosAjudaBracal,
+  type DadosIsencao,
+  type DadosPagamento,
+  esquemaAjudaBracal,
+  esquemaIsencao,
+  esquemaPagamento,
+  type ModoIsencao,
+  textoPreviaPercentual,
+} from '@/lib/lancamento';
 import { formatarReais } from '@/lib/money';
 
 export default function Lancar() {
@@ -22,10 +34,10 @@ export default function Lancar() {
   return (
     <Tela comCabecalho>
       <Text accessibilityRole="header" style={styles.secao}>
-        Pagamento
+        Lançar
       </Text>
       {pessoaId ? (
-        <FormPagamento pessoaId={pessoaId} trocar={pessoa ? undefined : () => setPessoaId(null)} />
+        <NovoLancamento pessoaId={pessoaId} trocar={pessoa ? undefined : () => setPessoaId(null)} />
       ) : (
         <EscolherPessoa onEscolher={setPessoaId} />
       )}
@@ -68,10 +80,42 @@ function EscolherPessoa({ onEscolher }: { onEscolher: (id: string) => void }) {
   );
 }
 
-function FormPagamento({ pessoaId, trocar }: { pessoaId: string; trocar?: () => void }) {
+type TipoNovo = 'pagamento' | 'ajuda' | 'isencao';
+
+const TIPOS: readonly OpcaoRadio<TipoNovo>[] = [
+  { valor: 'pagamento', titulo: 'Pagamento' },
+  { valor: 'ajuda', titulo: 'Ajuda braçal' },
+  { valor: 'isencao', titulo: 'Isenção' },
+];
+
+function NovoLancamento({ pessoaId, trocar }: { pessoaId: string; trocar?: () => void }) {
   const router = useRouter();
   const pessoa = useFigurinoDaPessoa(pessoaId);
   const saldo = useSaldo(pessoaId);
+  const [tipo, setTipo] = useState<TipoNovo>('pagamento');
+  const feito = () => router.back();
+  return (
+    <View style={styles.form}>
+      <View style={styles.pessoaEscolhida}>
+        <Text style={styles.nome}>{pessoa.data?.nome ?? '…'}</Text>
+        {saldo.data ? (
+          <Text style={texto.pequeno}>Falta pagar: {formatarReais(saldo.data.restanteCentavos)}</Text>
+        ) : null}
+        {trocar ? <Botao titulo="Trocar pessoa" variante="link" onPress={trocar} /> : null}
+      </View>
+      <GrupoRadio rotulo="Tipo de lançamento" opcoes={TIPOS} valor={tipo} onChange={setTipo} />
+      {tipo === 'pagamento' ? (
+        <FormPagamento pessoaId={pessoaId} feito={feito} />
+      ) : tipo === 'ajuda' ? (
+        <FormAjudaBracal pessoaId={pessoaId} feito={feito} />
+      ) : (
+        <FormIsencao pessoaId={pessoaId} pessoa={pessoa.data} feito={feito} />
+      )}
+    </View>
+  );
+}
+
+function FormPagamento({ pessoaId, feito }: { pessoaId: string; feito: () => void }) {
   const lancar = useLancarPagamento();
   const [erroServidor, setErroServidor] = useState<string | null>(null);
   const {
@@ -87,7 +131,7 @@ function FormPagamento({ pessoaId, trocar }: { pessoaId: string; trocar?: () => 
     setErroServidor(null);
     try {
       await lancar.mutateAsync({ pessoaId, valorCentavos });
-      router.back();
+      feito();
     } catch (e) {
       setErroServidor(e instanceof Error ? e.message : 'Não foi possível lançar o pagamento. Tente de novo.');
     }
@@ -95,13 +139,6 @@ function FormPagamento({ pessoaId, trocar }: { pessoaId: string; trocar?: () => 
 
   return (
     <View style={styles.form}>
-      <View style={styles.pessoaEscolhida}>
-        <Text style={styles.nome}>{pessoa.data?.nome ?? '…'}</Text>
-        {saldo.data ? (
-          <Text style={texto.pequeno}>Falta pagar: {formatarReais(saldo.data.restanteCentavos)}</Text>
-        ) : null}
-        {trocar ? <Botao titulo="Trocar pessoa" variante="link" onPress={trocar} /> : null}
-      </View>
       <Controller
         control={control}
         name="valor"
@@ -122,6 +159,181 @@ function FormPagamento({ pessoaId, trocar }: { pessoaId: string; trocar?: () => 
       </Text>
       <MensagemErro texto={erroServidor} />
       <Botao titulo="Lançar pagamento" onPress={handleSubmit(enviar)} carregando={isSubmitting} />
+    </View>
+  );
+}
+
+function FormAjudaBracal({ pessoaId, feito }: { pessoaId: string; feito: () => void }) {
+  const lancar = useLancarAjudaBracal();
+  const [erroServidor, setErroServidor] = useState<string | null>(null);
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<{ descricao: string; valor: string }, unknown, DadosAjudaBracal>({
+    resolver: zodResolver(esquemaAjudaBracal),
+    defaultValues: { descricao: '', valor: '' },
+  });
+
+  async function enviar(dados: DadosAjudaBracal) {
+    setErroServidor(null);
+    try {
+      await lancar.mutateAsync({ pessoaId, ...dados });
+      feito();
+    } catch (e) {
+      setErroServidor(e instanceof Error ? e.message : 'Não foi possível lançar a ajuda braçal. Tente de novo.');
+    }
+  }
+
+  return (
+    <View style={styles.form}>
+      <Controller
+        control={control}
+        name="descricao"
+        render={({ field }) => (
+          <CampoTexto
+            rotulo="Descrição do trabalho"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            erro={errors.descricao?.message}
+            placeholder="Ex.: Costura das saias"
+            maxLength={200}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="valor"
+        render={({ field }) => (
+          <CampoTexto
+            rotulo="Valor da ajuda braçal"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            erro={errors.valor?.message}
+            placeholder="Ex.: 30,00"
+            keyboardType="decimal-pad"
+          />
+        )}
+      />
+      <Text style={texto.pequeno}>A ajuda braçal abate as parcelas da última para a primeira.</Text>
+      <MensagemErro texto={erroServidor} />
+      <Botao titulo="Lançar ajuda braçal" onPress={handleSubmit(enviar)} carregando={isSubmitting} />
+    </View>
+  );
+}
+
+const MODOS: readonly OpcaoRadio<ModoIsencao>[] = [
+  { valor: 'total', titulo: 'Total', descricao: 'Zera o que falta pagar.' },
+  { valor: 'valor', titulo: 'Em reais' },
+  { valor: 'percentual', titulo: 'Em percentual', descricao: 'Sobre o valor do figurino.' },
+];
+
+function FormIsencao({
+  pessoaId,
+  pessoa,
+  feito,
+}: {
+  pessoaId: string;
+  pessoa: FigurinoDaPessoa | undefined;
+  feito: () => void;
+}) {
+  const lancar = useLancarIsencao();
+  const [erroServidor, setErroServidor] = useState<string | null>(null);
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<CamposIsencao, unknown, DadosIsencao>({
+    resolver: zodResolver(esquemaIsencao),
+    defaultValues: { modo: undefined, valor: '', percentual: '', motivo: '' },
+  });
+  const modo = useWatch({ control, name: 'modo' });
+  const percentual = useWatch({ control, name: 'percentual' });
+  // % só depois do fechamento: é sobre o valor congelado do figurino (o banco confere de novo)
+  const figurino = pessoa?.valorFigurinoCentavos ?? null;
+  const modos = figurino === null ? MODOS.filter((m) => m.valor !== 'percentual') : MODOS;
+  const previa = figurino !== null && modo === 'percentual' ? textoPreviaPercentual(figurino, percentual) : null;
+
+  async function enviar(dados: DadosIsencao) {
+    setErroServidor(null);
+    try {
+      await lancar.mutateAsync({ pessoaId, ...dados });
+      feito();
+    } catch (e) {
+      setErroServidor(e instanceof Error ? e.message : 'Não foi possível lançar a isenção. Tente de novo.');
+    }
+  }
+
+  return (
+    <View style={styles.form}>
+      <Controller
+        control={control}
+        name="modo"
+        render={({ field }) => (
+          <GrupoRadio
+            rotulo="Tipo de isenção"
+            opcoes={modos}
+            valor={field.value as ModoIsencao | undefined}
+            onChange={field.onChange}
+            erro={errors.modo?.message}
+          />
+        )}
+      />
+      {figurino === null ? <Text style={texto.pequeno}>Isenção em % só depois do fechamento do rateio.</Text> : null}
+      {modo === 'valor' ? (
+        <Controller
+          control={control}
+          name="valor"
+          render={({ field }) => (
+            <CampoTexto
+              rotulo="Valor da isenção"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              erro={errors.valor?.message}
+              placeholder="Ex.: 20,00"
+              keyboardType="decimal-pad"
+            />
+          )}
+        />
+      ) : null}
+      {modo === 'percentual' ? (
+        <Controller
+          control={control}
+          name="percentual"
+          render={({ field }) => (
+            <CampoTexto
+              rotulo="Percentual do figurino"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              erro={errors.percentual?.message}
+              placeholder="Ex.: 50 ou 33,33"
+              keyboardType="decimal-pad"
+            />
+          )}
+        />
+      ) : null}
+      {previa ? <Text style={texto.corpo}>{previa}</Text> : null}
+      <Controller
+        control={control}
+        name="motivo"
+        render={({ field }) => (
+          <CampoTexto
+            rotulo="Motivo da isenção"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            erro={errors.motivo?.message}
+            placeholder="Ex.: Família da diretoria"
+            maxLength={200}
+          />
+        )}
+      />
+      <MensagemErro texto={erroServidor} />
+      <Botao titulo="Lançar isenção" onPress={handleSubmit(enviar)} carregando={isSubmitting} />
     </View>
   );
 }

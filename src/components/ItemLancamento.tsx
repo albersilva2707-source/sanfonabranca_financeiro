@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { LancamentoDetalhe } from '@/data/lancamentos';
 import { formatarDataLocal } from '@/lib/gasto';
-import { descreverLancamento } from '@/lib/lancamento';
+import { descreverLancamento, formatarPercentual } from '@/lib/lancamento';
 import { formatarReais } from '@/lib/money';
 
 import { cores, espaco, texto } from './tema';
 
 /**
- * Uma linha do livro-caixa: tipo, valor, data e quem lançou. O estorno mostra o
- * motivo; o lançamento estornado fica riscado e marcado (em texto, não só cor).
+ * Uma linha do livro-caixa: tipo, valor, data e quem lançou. A ajuda braçal mostra o
+ * trabalho; a isenção em %, o percentual; estorno e isenção mostram o motivo; o lançamento estornado fica riscado e marcado (em texto, não só cor).
  */
 export function ItemLancamento({
   lancamento: l,
@@ -27,13 +27,16 @@ export function ItemLancamento({
   const detalhe = [formatarDataLocal(new Date(l.criadoEm)), l.criadoPor ? `por ${l.criadoPor.nome}` : null]
     .filter(Boolean)
     .join(', ');
+  const sobre =
+    l.descricao ?? (l.percentualCentesimos ? `${formatarPercentual(l.percentualCentesimos)} do figurino` : null);
   const motivo = l.motivo ? `motivo: ${l.motivo}` : null;
-  const rotulo = [nome, valor, detalhe, motivo, estornado ? 'estornado' : null].filter(Boolean).join(', ');
+  const rotulo = [nome, valor, sobre, detalhe, motivo, estornado ? 'estornado' : null].filter(Boolean).join(', ');
   return (
     <View style={styles.item}>
       <View accessible accessibilityLabel={rotulo} style={styles.linha}>
         <View style={styles.textos}>
           <Text style={styles.nome}>{nome}</Text>
+          {sobre ? <Text style={texto.corpo}>{sobre}</Text> : null}
           <Text style={texto.pequeno}>{detalhe}</Text>
           {motivo ? <Text style={texto.pequeno}>{motivo}</Text> : null}
           {estornado ? <Text style={styles.marca}>ESTORNADO</Text> : null}

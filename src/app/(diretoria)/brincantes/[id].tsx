@@ -77,7 +77,7 @@ export default function DetalheBrincante() {
       </View>
       {saldo.data ? <ResumoSaldo saldo={saldo.data} provisorio={!fechado} /> : null}
       {gestor ? (
-        <Botao titulo="Lançar pagamento" onPress={() => router.push({ pathname: '/lancar', params: { pessoa: id } })} />
+        <Botao titulo="Novo lançamento" onPress={() => router.push({ pathname: '/lancar', params: { pessoa: id } })} />
       ) : null}
 
       <Text accessibilityRole="header" style={styles.secao}>

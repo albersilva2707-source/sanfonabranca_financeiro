@@ -187,6 +187,8 @@ const PAGAMENTO = (id: string, valorCentavos: number, criadoEm: string) => ({
   isencaoTotal: false,
   estornoDe: null,
   motivo: null,
+  descricao: null,
+  percentualCentesimos: null,
   criadoEm,
   criadoPor: { nome: 'Tesoureiro' },
 });
@@ -260,7 +262,7 @@ it('lista os lançamentos; o estornado fica marcado e o estorno aparece com o mo
   expect(screen.getByLabelText('Pagamento, R$ 30,00, 11/08/2026, por Tesoureiro, estornado')).toBeOnTheScreen();
   expect(screen.getByLabelText('Pagamento, R$ 80,00, 10/08/2026, por Tesoureiro')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Estornar/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Lançar pagamento' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Novo lançamento' })).toBeNull();
 });
 
 it('gestor estorna um lançamento informando o motivo', async () => {
@@ -289,6 +291,29 @@ it('gestor vai para a tela de lançar com a pessoa escolhida', async () => {
   preparar();
   await render(<DetalheBrincante />);
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Lançar pagamento' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Novo lançamento' }));
   expect(mockIr).toHaveBeenCalledWith({ pathname: '/lancar', params: { pessoa: 'b1' } });
+});
+
+it('ajuda braçal mostra a descrição; isenção em % mostra o percentual e o motivo (T13)', async () => {
+  preparar({
+    papel: 'diretoria',
+    lancamentos: [
+      {
+        ...PAGAMENTO('i1', 5666, '2026-08-12T10:00:00-03:00'),
+        tipo: 'isencao',
+        motivo: 'Bolsa',
+        percentualCentesimos: 3333,
+      },
+      { ...PAGAMENTO('a1', 3000, '2026-08-11T10:00:00-03:00'), tipo: 'ajuda_bracal', descricao: 'Costura das saias' },
+    ],
+  });
+  await render(<DetalheBrincante />);
+
+  expect(
+    screen.getByLabelText('Isenção parcial, R$ 56,66, 33,33% do figurino, 12/08/2026, por Tesoureiro, motivo: Bolsa'),
+  ).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText('Ajuda braçal, R$ 30,00, Costura das saias, 11/08/2026, por Tesoureiro'),
+  ).toBeOnTheScreen();
 });

@@ -227,14 +227,16 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T13: Ajuda braçal e isenção
 **Descrição:** abas "Ajuda braçal" (descrição + R$) e "Isenção" (total, ou parcial em R$ ou %, com motivo obrigatório) na tela Lançar, por RPC. A isenção em % é convertida para R$ no momento do lançamento.
 **Critérios de aceite:**
-- [ ] Ajuda braçal de R$ 30 reduz o restante em R$ 30 a partir das parcelas finais
-- [ ] Isenção total zera o restante; sem motivo, não salva (critério 5)
+- [x] Ajuda braçal de R$ 30 reduz o restante em R$ 30 a partir das parcelas finais (`abatimentos.test.sql`; a ordem das parcelas está em `src/domain/parcelas.ts`)
+- [x] Isenção total zera o restante; sem motivo, não salva (critério 5): recusado pela RPC (22023), pela constraint (até com service_role) e pelo formulário
 **Verificação:**
-- [ ] Testes das RPCs
-- [ ] Manual: lançar os dois tipos
+- [x] Testes das RPCs (`abatimentos.test.sql`, 33 testes) + paridade com ajuda braçal e isenção em R$ + testes de tela (Lançar e detalhe do brincante)
+- [ ] Manual: lançar os dois tipos (pendente no celular)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0010_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
 **Tamanho:** S
+
+**Notas:** isenção em % **sobre o valor do figurino** (decisão confirmada), arredondada para baixo, e **só depois do fechamento** (antes, o valor ainda não existe: QFE06; sem figurino no rateio fechado: QFE08). O app nem oferece a opção % sem valor congelado. O valor vira R$ no lançamento e o % fica guardado em `percentual_centesimos` para o histórico ("33,33% do figurino"). **Isenção total sempre zera** (decisão confirmada): é uma marca, com valor 0; só uma valendo por vez (a segunda é recusada com QFE12, com trava na pessoa contra duas ao mesmo tempo); estornada, o restante volta e pode lançar outra. Ajuda braçal e isenção valem a qualquer hora e abatem das parcelas finais. A tela Lançar ganhou "Tipo de lançamento" (Pagamento | Ajuda braçal | Isenção); o botão no detalhe do brincante virou "Novo lançamento".
 
 ## T14: Rifas (beneficiário livre, divisão, troca)
 **Descrição:** criar as tabelas `rifas` e `vendas_rifa`; a RPC `lancar_venda_rifa(venda, divisao[])`, que valida soma = valor da venda e gera um crédito por beneficiário; e a RPC `trocar_beneficiarios`, que estorna e cria novos créditos. Criar a tela Rifas e a aba "Rifa" em Lançar, com o atalho "dividir igualmente".
