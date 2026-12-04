@@ -7,10 +7,33 @@ const linha = (l: Partial<LinhaCategoria>): LinhaCategoria => ({
   extra: false,
   quantidade: 1,
   totalCentavos: 0,
+  estornoPosFechamento: false,
   ...l,
 });
 
 describe('montarRelatorio', () => {
+  it('estorno depois do fechamento: fica no rateado (congelado) e sai do total geral em linha à parte', () => {
+    const r = montarRelatorio(
+      [
+        linha({ categoria: 'material', quantidade: 2, totalCentavos: 150000 }),
+        linha({ categoria: 'material', quantidade: 1, totalCentavos: 10000, estornoPosFechamento: true }),
+        linha({ categoria: 'alimentacao', extra: true, quantidade: 1, totalCentavos: 15000 }),
+      ],
+      RESUMO,
+    );
+
+    expect(r.categorias[0]).toMatchObject({ categoria: 'material', quantidade: 3, totalCentavos: 160000 });
+    expect(r.totalRateadoCentavos).toBe(160000);
+    expect(r.estornadoAposFechamento).toEqual({ quantidade: 1, totalCentavos: 10000 });
+    expect(r.totalExtrasCentavos).toBe(15000);
+    expect(r.totalGeralCentavos).toBe(165000);
+  });
+
+  it('sem estorno depois do fechamento, a linha vem zerada', () => {
+    const r = montarRelatorio([linha({ totalCentavos: 100 })], RESUMO);
+    expect(r.estornadoAposFechamento).toEqual({ quantidade: 0, totalCentavos: 0 });
+  });
+
   it('lista as 5 categorias na ordem da spec, com zero nas que não têm gasto', () => {
     const r = montarRelatorio(
       [

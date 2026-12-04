@@ -1,5 +1,6 @@
 // Relatório de gastos (Diretoria): total por categoria, total rateado, sobra de
-// arredondamento, GASTOS EXTRAS (total e lista) e total geral. Estornados não contam.
+// arredondamento, GASTOS EXTRAS (total e lista) e total geral. Depois do fechamento,
+// mostra o rateio congelado; gasto do rateio estornado depois aparece em linha à parte.
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -66,6 +67,7 @@ export default function Relatorio() {
 }
 
 function Resumo({ dados }: { dados: DadosRelatorio }) {
+  const estornado = dados.estornadoAposFechamento;
   return (
     <View style={styles.cabecalho}>
       <AvisoRateioFechado texto="Gastos lançados depois do fechamento aparecem em GASTOS EXTRAS e não mudam os débitos." />
@@ -80,10 +82,24 @@ function Resumo({ dados }: { dados: DadosRelatorio }) {
         ))}
         <Linha rotulo="Total rateado" valor={dados.totalRateadoCentavos} destaque />
         <Linha rotulo="Sobra de arredondamento" valor={dados.sobraArredondamentoCentavos} />
+        {estornado.totalCentavos > 0 ? (
+          <Linha
+            rotulo="Estornado depois do fechamento"
+            detalhe={contarGastos(estornado.quantidade)}
+            valor={estornado.totalCentavos}
+            negativo
+          />
+        ) : null}
       </View>
       <Text style={texto.pequeno}>
         A sobra de arredondamento é o que fica no caixa porque cada parte do rateio é arredondada para cima.
       </Text>
+      {estornado.totalCentavos > 0 ? (
+        <Text style={texto.pequeno}>
+          O estornado depois do fechamento já estava nos débitos, que não mudam: o valor fica no caixa e sai do total
+          geral.
+        </Text>
+      ) : null}
       {dados.naoRateadoCentavos > 0 ? (
         <Text style={styles.aviso}>
           Atenção: {formatarReais(dados.naoRateadoCentavos)} ainda não têm quem pague (tipo sem brincantes ou ninguém
@@ -110,13 +126,16 @@ function Linha({
   detalhe,
   valor,
   destaque = false,
+  negativo = false,
 }: {
   rotulo: string;
   detalhe?: string;
   valor: number;
   destaque?: boolean;
+  /** Valor que sai do total: mostrado com sinal de menos. */
+  negativo?: boolean;
 }) {
-  const reais = formatarReais(valor);
+  const reais = `${negativo ? '−' : ''}${formatarReais(valor)}`;
   return (
     <View accessible accessibilityLabel={`${rotulo}: ${detalhe ? `${detalhe}, ` : ''}${reais}`} style={styles.linha}>
       <View style={styles.textos}>

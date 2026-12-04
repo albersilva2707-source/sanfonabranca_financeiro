@@ -80,6 +80,12 @@ describe('mensagemErroTipo', () => {
     expect(mensagemErroTipo({ code: '42501' })).toBe('Só gestores podem alterar tipos de figurino.');
   });
 
+  it('explica que o valor não muda depois do fechamento', () => {
+    expect(mensagemErroTipo({ code: 'QFE04' })).toBe(
+      'O rateio já foi fechado: o valor do figurino não muda mais. O nome ainda pode ser trocado.',
+    );
+  });
+
   it('tem uma mensagem genérica para o resto', () => {
     expect(mensagemErroTipo({ code: 'PGRST000' })).toBe('Não foi possível salvar o tipo. Tente de novo.');
   });

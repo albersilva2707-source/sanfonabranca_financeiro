@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import EditarTipo from '@/app/(diretoria)/figurinos/editar';
+import { useRateio } from '@/data/rateio';
 import { useSalvarTipo, useTipo } from '@/data/tipos';
 
 const mockVoltar = jest.fn();
@@ -11,6 +12,7 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
 }));
 jest.mock('@/data/tipos', () => ({ useSalvarTipo: jest.fn(), useTipo: jest.fn() }));
+jest.mock('@/data/rateio', () => ({ useRateio: jest.fn() }));
 jest.mock('@/data/supabase', () => ({ supabase: {} }));
 
 function salvarFalso(resultado: 'ok' | Error = 'ok') {
@@ -25,6 +27,7 @@ function salvarFalso(resultado: 'ok' | Error = 'ok') {
 beforeEach(() => {
   mockVoltar.mockClear();
   mockParametros = {};
+  jest.mocked(useRateio).mockReturnValue({ data: { fechadoEm: null, fechadoPor: null } } as never);
   jest.mocked(useTipo).mockReturnValue({ isPending: false, isError: false, data: undefined } as never);
 });
 
@@ -80,4 +83,14 @@ it('mostra o erro do servidor e fica na tela', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Já existe um tipo com este nome.');
   expect(mockVoltar).not.toHaveBeenCalled();
+});
+
+it('com o rateio fechado, avisa que o valor fixado não muda mais', async () => {
+  jest.mocked(useRateio).mockReturnValue({
+    data: { fechadoEm: '2026-06-10T15:00:00-03:00', fechadoPor: { nome: 'Tesoureiro' } },
+  } as never);
+  await render(<EditarTipo />);
+
+  expect(screen.getByText('RATEIO FECHADO EM 10/06/2026')).toBeOnTheScreen();
+  expect(screen.getByText(/o valor fixado não muda mais/)).toBeOnTheScreen();
 });

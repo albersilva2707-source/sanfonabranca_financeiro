@@ -1,5 +1,5 @@
 // Figurinos: custo de cada tipo (views custo_por_tipo e resumo_rateio, que
-// recalculam a cada gasto lançado). Diretoria vê; gestor também cria tipos.
+// recalculam a cada gasto lançado e ficam congeladas depois do fechamento). Diretoria vê; gestor também cria tipos.
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,7 +21,7 @@ export default function Figurinos() {
 
   return (
     <Tela comCabecalho>
-      <AvisoRateioFechado texto="Os valores abaixo são o cálculo atual. O débito de cada brincante ficou congelado no fechamento e não muda mais." />
+      <AvisoRateioFechado texto="Os valores abaixo estão congelados desde o fechamento: são os débitos de cada brincante. Gastos lançados depois aparecem como GASTOS EXTRAS no relatório." />
       {resumo.data ? <Resumo resumo={resumo.data} /> : null}
       {gestor ? <Botao titulo="Novo tipo" onPress={() => router.push('/figurinos/editar')} /> : null}
       {custos.isPending ? (
@@ -64,8 +64,8 @@ function Resumo({ resumo }: { resumo: ResumoRateio }) {
       </Text>
       {resumo.naoRateadoCentavos > 0 ? (
         <Text style={styles.aviso}>
-          Atenção: {formatarReais(resumo.naoRateadoCentavos)} em gastos ainda não têm quem pague (tipo sem brincantes
-          ou ninguém com figurino).
+          Atenção: {formatarReais(resumo.naoRateadoCentavos)} em gastos ainda não têm quem pague (tipo sem brincantes ou
+          ninguém com figurino).
         </Text>
       ) : null}
     </View>

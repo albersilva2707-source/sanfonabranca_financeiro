@@ -10,7 +10,7 @@ import { supabase } from './supabase';
 export async function buscarGastosPorCategoria(): Promise<LinhaCategoria[]> {
   const { data, error } = await supabase
     .from('gastos_por_categoria')
-    .select('categoria, extra, quantidade, totalCentavos:total_centavos');
+    .select('categoria, extra, quantidade, totalCentavos:total_centavos, estornoPosFechamento:estorno_pos_fechamento');
   if (error) throw error;
   return data as unknown as LinhaCategoria[];
 }

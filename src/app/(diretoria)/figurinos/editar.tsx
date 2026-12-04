@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Text } from 'react-native';
 
+import { AvisoRateioFechado } from '@/components/AvisoRateioFechado';
 import { Botao } from '@/components/Botao';
 import { CampoTexto, MensagemErro } from '@/components/CampoTexto';
 import { Tela } from '@/components/Tela';
@@ -62,6 +63,7 @@ function FormularioTipo({ tipo }: { tipo?: Tipo }) {
   return (
     <Tela comCabecalho>
       <Stack.Screen options={{ title: tipo ? 'Editar tipo' : 'Novo tipo' }} />
+      <AvisoRateioFechado texto="Os débitos já estão congelados: o valor fixado não muda mais. O nome ainda pode ser trocado." />
       <Controller
         control={control}
         name="nome"
@@ -93,8 +95,8 @@ function FormularioTipo({ tipo }: { tipo?: Tipo }) {
         )}
       />
       <Text style={texto.pequeno}>
-        Deixe em branco para cobrar o valor calculado pelo rateio. Se preencher, este valor substitui o calculado
-        e o app mostra a diferença.
+        Deixe em branco para cobrar o valor calculado pelo rateio. Se preencher, este valor substitui o calculado e o
+        app mostra a diferença.
       </Text>
       <MensagemErro texto={erroServidor} />
       <Botao titulo="Salvar" onPress={handleSubmit(enviar)} carregando={isSubmitting} />

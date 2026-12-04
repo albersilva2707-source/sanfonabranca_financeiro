@@ -18,19 +18,19 @@ jest.mock('@/data/supabase', () => ({ supabase: {} }));
 // Exemplo da spec (critério 2c) + um gasto extra de R$ 100 depois do fechamento (critério 2b).
 const RELATORIO = montarRelatorio(
   [
-    {
-      categoria: 'material',
-      extra: false,
-      quantidade: 2,
-      totalCentavos: 150000,
-    },
-    { categoria: 'outras', extra: false, quantidade: 1, totalCentavos: 10000 },
-    {
-      categoria: 'alimentacao',
-      extra: true,
-      quantidade: 1,
-      totalCentavos: 10000,
-    },
+    { categoria: 'material', extra: false, quantidade: 2, totalCentavos: 150000, estornoPosFechamento: false },
+    { categoria: 'outras', extra: false, quantidade: 1, totalCentavos: 10000, estornoPosFechamento: false },
+    { categoria: 'alimentacao', extra: true, quantidade: 1, totalCentavos: 10000, estornoPosFechamento: false },
+  ],
+  { sobraArredondamentoCentavos: 2, naoRateadoCentavos: 0 },
+);
+
+// Rateio fechado: R$ 50 de material estornados depois (continuam no rateado congelado).
+const RELATORIO_COM_ESTORNO = montarRelatorio(
+  [
+    { categoria: 'material', extra: false, quantidade: 2, totalCentavos: 150000, estornoPosFechamento: false },
+    { categoria: 'material', extra: false, quantidade: 1, totalCentavos: 5000, estornoPosFechamento: true },
+    { categoria: 'alimentacao', extra: true, quantidade: 1, totalCentavos: 10000, estornoPosFechamento: false },
   ],
   { sobraArredondamentoCentavos: 2, naoRateadoCentavos: 0 },
 );
@@ -140,4 +140,21 @@ it('erro ao carregar oferece tentar de novo', async () => {
 
   await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
   expect(refetch).toHaveBeenCalled();
+});
+
+it('estorno depois do fechamento aparece à parte e sai do total geral; o rateado continua o congelado', async () => {
+  jest.mocked(useRelatorio).mockReturnValue({ isPending: false, isError: false, data: RELATORIO_COM_ESTORNO } as never);
+  await render(<Relatorio />);
+
+  expect(screen.getByLabelText('Material: 3 gastos, R$ 1.550,00')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Total rateado: R$ 1.550,00')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Estornado depois do fechamento: 1 gasto, −R$ 50,00')).toBeOnTheScreen();
+  expect(screen.getByText(/já estava nos débitos/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Total geral: R$ 1.600,00')).toBeOnTheScreen();
+});
+
+it('sem estorno depois do fechamento, a linha não aparece', async () => {
+  await render(<Relatorio />);
+
+  expect(screen.queryByLabelText(/Estornado depois do fechamento/)).toBeNull();
 });

@@ -37,6 +37,8 @@ export function textoValorTipo(centavos: number | null): string {
 export function mensagemErroTipo(erro: { code?: string }): string {
   if (erro.code === '23505') return 'Já existe um tipo com este nome.';
   if (erro.code === '42501') return 'Só gestores podem alterar tipos de figurino.';
+  if (erro.code === 'QFE04')
+    return 'O rateio já foi fechado: o valor do figurino não muda mais. O nome ainda pode ser trocado.';
   return 'Não foi possível salvar o tipo. Tente de novo.';
 }
 

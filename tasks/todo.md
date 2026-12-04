@@ -159,7 +159,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Dependências:** T7b
 **Arquivos:** `supabase/migrations/0005_fechamento.sql`, `src/app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `src/lib/fechamento.ts`, `src/components/AvisoRateioFechado.tsx`
 **Tamanho:** M
-**Notas:** o débito congelado fica em `pessoas.valor_figurino_centavos` (o "cobrado" de `custo_por_tipo`: calculado ou fixado), inclusive para inativos com figurino; quem não tem figurino fica vazio. Não fecha se ninguém tiver figurino (QFE05). Depois de fechar, nem a chave service_role reabre ou apaga o rateio, troca figurino, muda o valor congelado ou dá figurino a quem entrou depois (QFE04). Inativar continua possível. Estorno depois do fechamento é aceito e não muda os débitos (decisão da T7b); as views continuam mostrando o cálculo atual, e as telas Figurinos e Lançar gasto avisam que o rateio está fechado. Os triggers leem o rateio com `for share`, então um gasto ou troca de figurino feitos durante o fechamento esperam por ele. A confirmação aceita "fechar" em minúsculas e com espaços nas pontas. Mutações conferidas: tirar a checagem de gestor, a marcação de extra e o congelamento do figurino derrubam o pgTAP.
+**Notas:** o débito congelado fica em `pessoas.valor_figurino_centavos` (o "cobrado" de `custo_por_tipo`: calculado ou fixado), inclusive para inativos com figurino; quem não tem figurino fica vazio. Não fecha se ninguém tiver figurino (QFE05). Depois de fechar, nem a chave service_role reabre ou apaga o rateio, troca figurino, muda o valor congelado ou dá figurino a quem entrou depois (QFE04). Inativar continua possível. Estorno depois do fechamento é aceito e não muda os débitos (decisão da T7b); as telas Figurinos e Lançar gasto avisam que o rateio está fechado. (Atualizado na T9: depois do fechamento as views mostram o rateio congelado.) Os triggers leem o rateio com `for share`, então um gasto ou troca de figurino feitos durante o fechamento esperam por ele. A confirmação aceita "fechar" em minúsculas e com espaços nas pontas. Mutações conferidas: tirar a checagem de gestor, a marcação de extra e o congelamento do figurino derrubam o pgTAP.
 
 ## T9: Relatório de gastos
 **Descrição:** tela com o total por categoria, o total rateado, a sobra de arredondamento, a seção **GASTOS EXTRAS** (lista e total) e o total geral.
@@ -170,9 +170,9 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Teste de tela com dados fixos (`tests/telas/relatorio.test.tsx`) + regra pura (`tests/relatorio.test.ts`) + pgTAP da view (`relatorio.test.sql`, 8 testes) + integração (somas da view = gastos não estornados)
 - [ ] Manual: conferir os números com a tela de Gastos (pendente no celular)
 **Dependências:** T8
-**Arquivos:** `supabase/migrations/0006_relatorio_view.sql`, `src/app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`, `src/lib/relatorio.ts`
+**Arquivos:** `supabase/migrations/0006_relatorio_view.sql`, `supabase/migrations/0007_rateio_congelado.sql`, `src/app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`, `src/lib/relatorio.ts`
 **Tamanho:** S
-**Notas:** a view `gastos_por_categoria` (security_invoker, só Diretoria/gestor) soma os gastos **não estornados** por categoria, separando `extra`. "Total rateado" = gastos de antes do fechamento (as 5 categorias, sempre listadas); se parte dele não tiver quem pague (tipo sem brincantes), a tela avisa o valor. A sobra e o não rateado vêm de `resumo_rateio` (cálculo atual, como na tela Figurinos). A lista de extras reaproveita `useGastos` com o novo filtro `extra` e abre o detalhe do gasto. Atalho "Relatório de gastos" no painel para toda a Diretoria. Mutação conferida: tirar o filtro de estornados da view derruba o pgTAP. As migrations das próximas tarefas foram renumeradas (T11 = `0007_parcelas.sql` … T17 = `0011_painel_view.sql`).
+**Notas:** a view `gastos_por_categoria` (security_invoker, só Diretoria/gestor) soma por categoria os gastos não estornados e os estornados depois do fechamento (marcados), separando `extra`. "Total rateado" = gastos de antes do fechamento (as 5 categorias, sempre listadas); se parte dele não tiver quem pague (tipo sem brincantes), a tela avisa o valor. A sobra e o não rateado vêm de `resumo_rateio`. A lista de extras reaproveita `useGastos` com o novo filtro `extra` e abre o detalhe do gasto. Atalho "Relatório de gastos" no painel para toda a Diretoria. Mutação conferida: tirar o filtro de estornados da view derruba o pgTAP. **Decisão do Checkpoint 2 — valores congelados:** depois do fechamento, Figurinos e relatório mostram o rateio congelado (migration 0007). Entra no rateio o gasto não extra e não estornado, ou estornado depois do fechamento (`gastos.estorno_pos_fechamento`, gravado pela RPC, que espera o fechamento com `for share`; comparar horários não serve, porque `now()` é o início da transação). Esse estorno continua no total rateado e aparece numa linha à parte, "Estornado depois do fechamento", que sai do total geral: total geral = rateado − estornado depois do fechamento + extras. O valor fixado de um tipo não muda depois do fechamento (QFE04, até com service_role); renomear e criar tipo continuam possíveis. pgTAP `rateio_congelado.test.sql` (17 testes): views iguais às do fechamento e ao débito congelado; tirar o estorno pós-fechamento das views ou a trava do valor fixado derruba o teste. As migrations das próximas tarefas foram renumeradas (T11 = `0008_parcelas.sql` … T17 = `0012_painel_view.sql`).
 
 ### ✅ Checkpoint 2
 - [ ] Critérios 1, 2, 2b, 2c e 2d passando
@@ -204,7 +204,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes da RPC e de RLS
 - [ ] Manual: parcelar um brincante
 **Dependências:** T8, T10
-**Arquivos:** `supabase/migrations/0007_parcelas.sql`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`
+**Arquivos:** `supabase/migrations/0008_parcelas.sql`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`
 **Tamanho:** M
 
 ## T12: Livro-caixa, lançamento de pagamento com baixa automática, e estorno
@@ -218,7 +218,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes de RLS e dos triggers
 - [ ] Manual: pagar e estornar no celular
 **Dependências:** T11
-**Arquivos:** `supabase/migrations/0008_lancamentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`, `tests/paridade/saldo.test.ts`
+**Arquivos:** `supabase/migrations/0009_lancamentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`, `tests/paridade/saldo.test.ts`
 **Tamanho:** M
 
 ## T13: Ajuda braçal e isenção
@@ -230,7 +230,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes das RPCs
 - [ ] Manual: lançar os dois tipos
 **Dependências:** T12
-**Arquivos:** `supabase/migrations/0009_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
+**Arquivos:** `supabase/migrations/0010_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
 **Tamanho:** S
 
 ## T14: Rifas (beneficiário livre, divisão, troca)
@@ -243,7 +243,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Testes das RPCs (incluindo soma inválida chamada direto no banco)
 - [ ] Manual: lançar, dividir e trocar
 **Dependências:** T12
-**Arquivos:** `supabase/migrations/0010_rifas.sql`, `app/(diretoria)/rifas.tsx`, `app/(diretoria)/lancar.tsx`, `src/data/rifas.ts`, `src/domain/divisao.ts`
+**Arquivos:** `supabase/migrations/0011_rifas.sql`, `app/(diretoria)/rifas.tsx`, `app/(diretoria)/lancar.tsx`, `src/data/rifas.ts`, `src/domain/divisao.ts`
 **Tamanho:** M
 
 ### ✅ Checkpoint 3
@@ -290,7 +290,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [ ] Teste de tela do painel
 - [ ] Manual: inativar um brincante e conferir o saldo
 **Dependências:** T12
-**Arquivos:** `app/(diretoria)/index.tsx`, `app/(diretoria)/brincantes/index.tsx`, `src/data/painel.ts`, `supabase/migrations/0011_painel_view.sql`
+**Arquivos:** `app/(diretoria)/index.tsx`, `app/(diretoria)/brincantes/index.tsx`, `src/data/painel.ts`, `supabase/migrations/0012_painel_view.sql`
 **Tamanho:** M
 
 ## T18: Auditoria de RLS e modo somente leitura da Diretoria (consulta)

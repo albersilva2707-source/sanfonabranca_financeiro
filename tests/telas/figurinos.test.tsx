@@ -109,5 +109,5 @@ it('com o rateio fechado, explica que os débitos já estão congelados', async 
   await render(<Figurinos />);
 
   expect(screen.getByText('RATEIO FECHADO EM 10/06/2026')).toBeOnTheScreen();
-  expect(screen.getByText(/congelado no fechamento/)).toBeOnTheScreen();
+  expect(screen.getByText(/congelados desde o fechamento/)).toBeOnTheScreen();
 });

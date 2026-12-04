@@ -24,7 +24,9 @@ it('lê a view gastos_por_categoria com nomes do app', async () => {
 
   await expect(buscarGastosPorCategoria()).resolves.toEqual(linhas);
   expect(pedido.tabela).toBe('gastos_por_categoria');
-  expect(pedido.campos).toBe('categoria, extra, quantidade, totalCentavos:total_centavos');
+  expect(pedido.campos).toBe(
+    'categoria, extra, quantidade, totalCentavos:total_centavos, estornoPosFechamento:estorno_pos_fechamento',
+  );
 });
 
 it('repassa o erro da consulta', async () => {
