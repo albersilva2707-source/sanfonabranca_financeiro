@@ -1,0 +1,31 @@
+-- Dados de desenvolvimento local (supabase db reset). Nunca rodar em produção.
+-- Os e-mails caem no Inbucket local (http://127.0.0.1:54324).
+
+with novas (id, nome, email, papel) as (
+  values
+    ('10000000-0000-4000-8000-000000000001'::uuid, 'Tesoureiro-chefe', 'tesoureiro@sanfona.test', 'gestor'::public.papel),
+    ('10000000-0000-4000-8000-000000000002'::uuid, 'Figurinista',      'figurinista@sanfona.test', 'gestor'),
+    ('10000000-0000-4000-8000-000000000003'::uuid, 'Membro Diretoria', 'diretoria@sanfona.test',   'diretoria'),
+    ('10000000-0000-4000-8000-000000000004'::uuid, 'Maria Brincante',  'maria@sanfona.test',       'brincante'),
+    ('10000000-0000-4000-8000-000000000005'::uuid, 'João Brincante',   'joao@sanfona.test',        'brincante')
+),
+usuarios as (
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  )
+  select '00000000-0000-0000-0000-000000000000', id, 'authenticated', 'authenticated', email, '', now(),
+         '{"provider":"email","providers":["email"]}', '{}', now(), now(),
+         '', '', '', ''
+  from novas
+  returning id, email
+),
+identidades as (
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  select id::text, id, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
+         'email', now(), now(), now()
+  from usuarios
+)
+insert into public.pessoas (id, nome, email, papel)
+select n.id, n.nome, n.email, n.papel from novas n join usuarios u on u.id = n.id;

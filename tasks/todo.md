@@ -39,15 +39,16 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T2: Schema base de pessoas e papéis, com RLS
 **Descrição:** `supabase init`, primeira migração com o enum `papel` (`gestor`, `diretoria`, `brincante`), a tabela `pessoas` (id = auth.users.id, nome, email, papel, ativo), as funções `papel_atual()`, `is_gestor()` e `is_diretoria()`, as políticas RLS e um trigger que impede ficar sem nenhum gestor. Também cria o roteiro de testes de RLS.
 **Critérios de aceite:**
-- [ ] Brincante lê só a própria linha; Diretoria lê todas; só o gestor insere ou altera
-- [ ] Rebaixar ou inativar o último gestor gera um erro
-- [ ] Existe um roteiro de teste de RLS que roda contra o banco local
+- [x] Brincante lê só a própria linha; Diretoria lê todas; só o gestor insere ou altera
+- [x] Rebaixar ou inativar o último gestor gera um erro (também bloqueia apagar, mesmo com `service_role`)
+- [x] Existe um roteiro de teste de RLS que roda contra o banco local
 **Verificação:**
-- [ ] `npx supabase db reset` aplica a migração sem erro
-- [ ] `npm run test:rls` passa
+- [x] `npx supabase db reset` aplica a migração sem erro
+- [x] `npm run test:rls` passa (19 testes pgTAP; falham sem a migração e quando a política de leitura é afrouxada)
 **Dependências:** T1
-**Arquivos:** `supabase/migrations/0001_pessoas.sql`, `supabase/seed.sql`, `tests/rls/pessoas.test.ts`
+**Arquivos:** `supabase/migrations/0001_pessoas.sql`, `supabase/seed.sql`, `supabase/tests/database/pessoas.test.sql`
 **Tamanho:** M
+**Notas:** os testes de RLS são **pgTAP** (`supabase test db`), não Jest: simulam cada papel dentro do Postgres, sem chaves nem dependências extras. Os próximos testes de RLS (T6, T8, T18…) ficam em `supabase/tests/database/`. Pessoa inativa perde poderes de gestor/Diretoria, mas continua lendo a própria linha. `email` e `id` não mudam pela API (a troca de e-mail fica para a Edge Function da T4).
 
 ## T3: Login por e-mail com código, levando cada papel à sua tela
 **Descrição:** tela de login (e-mail → código de 6 dígitos) usando `signInWithOtp({ shouldCreateUser: false })`, sessão persistente, e roteamento: gestor e Diretoria vão para `(diretoria)`, brincante vai para `(brincante)`. Inclui o botão "Sair".
