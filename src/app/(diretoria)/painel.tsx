@@ -15,12 +15,13 @@ import { useRelatorio } from '@/data/relatorio';
 import { formatarData, formatarDataLocal } from '@/lib/gasto';
 import { formatarReais } from '@/lib/money';
 import { hojeIso } from '@/lib/parcela';
+import { useEhGestor } from '@/lib/useEhGestor';
 
 export default function Painel() {
   const router = useRouter();
   const { pessoa, sair } = useSessao();
   const rateio = useRateio();
-  const gestor = pessoa?.papel === 'gestor';
+  const gestor = useEhGestor();
   const fechadoEm = rateio.data?.fechadoEm;
   return (
     <Tela>

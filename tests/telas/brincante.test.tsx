@@ -70,7 +70,7 @@ function preparar({
 } = {}) {
   jest.mocked(useSaldo).mockReturnValue({ isPending: false, isError: false, data: saldo } as never);
   jest.mocked(useLancamentos).mockReturnValue({ isPending: false, isError: false, data: lancamentos } as never);
-  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'g', papel } } as never);
+  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'g', papel, ativo: true } } as never);
   jest.mocked(useRateio).mockReturnValue({ data: rateio } as never);
   jest.mocked(useFigurinoDaPessoa).mockReturnValue({ isPending: false, isError: false, data: pessoa } as never);
   jest.mocked(useParcelas).mockReturnValue({ isPending: false, isError: false, data: parcelas } as never);

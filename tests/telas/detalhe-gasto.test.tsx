@@ -30,7 +30,7 @@ const GASTO = {
 };
 
 function preparar(papel: 'gestor' | 'diretoria', gasto: object = GASTO, resultado: 'ok' | Error = 'ok') {
-  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', papel } } as never);
+  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', papel, ativo: true } } as never);
   jest.mocked(useGasto).mockReturnValue({ isPending: false, isError: false, data: gasto } as never);
   const mutateAsync = jest.fn(async () => {
     if (resultado !== 'ok') throw resultado;

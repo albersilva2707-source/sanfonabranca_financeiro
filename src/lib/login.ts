@@ -47,3 +47,11 @@ export function areaDoPapel(pessoa: { papel: Papel; ativo: boolean } | null): Ar
   if (!pessoa) return null;
   return pessoa.ativo && pessoa.papel !== 'brincante' ? 'diretoria' : 'brincante';
 }
+
+/**
+ * Quem grava: só o gestor ativo. É a mesma regra de public.is_gestor() no banco, que
+ * recusa os outros de qualquer forma; aqui ela só decide o que a tela mostra.
+ */
+export function ehGestor(pessoa: { papel: Papel; ativo: boolean } | null): boolean {
+  return pessoa?.papel === 'gestor' && pessoa.ativo;
+}

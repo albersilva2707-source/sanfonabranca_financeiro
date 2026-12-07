@@ -3,11 +3,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/components/Botao';
+import { SoGestor } from '@/components/SoGestor';
 import { MensagemErro } from '@/components/CampoTexto';
 import { ItemGasto } from '@/components/ItemGasto';
 import { Tela } from '@/components/Tela';
 import { alvoToque, cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import { useBrincantesDoTipo, useCustoDoTipo, useGastos, type CustoTipo } from '@/data/gastos';
 import { formatarReais } from '@/lib/money';
 import { contarBrincantes } from '@/lib/tipo';
@@ -15,7 +15,6 @@ import { contarBrincantes } from '@/lib/tipo';
 export default function DetalheTipo() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { pessoa } = useSessao();
   const custo = useCustoDoTipo(id);
 
   if (custo.isPending) {
@@ -38,13 +37,13 @@ export default function DetalheTipo() {
     <Tela comCabecalho>
       <Stack.Screen options={{ title: custo.data.nome }} />
       <Custo custo={custo.data} />
-      {pessoa?.papel === 'gestor' ? (
+      <SoGestor>
         <Botao
           titulo="Editar tipo"
           variante="link"
           onPress={() => router.push({ pathname: '/figurinos/editar', params: { id } })}
         />
-      ) : null}
+      </SoGestor>
       <Brincantes tipoId={id} quantidade={custo.data.quantidade} />
       <GastosDoTipo tipoId={id} />
     </Tela>

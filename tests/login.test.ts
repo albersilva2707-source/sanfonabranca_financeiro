@@ -1,6 +1,7 @@
 import {
   areaDoPapel,
   codigoValido,
+  ehGestor,
   emailValido,
   mensagemErroCodigo,
   mensagemErroEnvio,
@@ -87,5 +88,21 @@ describe('areaDoPapel', () => {
 
   it('sem cadastro em pessoas não há área', () => {
     expect(areaDoPapel(null)).toBeNull();
+  });
+});
+
+describe('ehGestor (o mesmo que public.is_gestor no banco)', () => {
+  it('só o gestor ativo grava', () => {
+    expect(ehGestor({ papel: 'gestor', ativo: true })).toBe(true);
+  });
+
+  it('gestor inativo, Diretoria (consulta) e brincante não gravam', () => {
+    expect(ehGestor({ papel: 'gestor', ativo: false })).toBe(false);
+    expect(ehGestor({ papel: 'diretoria', ativo: true })).toBe(false);
+    expect(ehGestor({ papel: 'brincante', ativo: true })).toBe(false);
+  });
+
+  it('sem cadastro, não grava', () => {
+    expect(ehGestor(null)).toBe(false);
   });
 });

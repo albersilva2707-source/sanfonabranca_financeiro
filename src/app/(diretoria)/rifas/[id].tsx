@@ -12,7 +12,6 @@ import { CampoTexto, MensagemErro } from '@/components/CampoTexto';
 import { EditorDivisao } from '@/components/EditorDivisao';
 import { Tela } from '@/components/Tela';
 import { cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import {
   useEstornarVendaRifa,
   useRifa,
@@ -24,12 +23,12 @@ import { type DadosEstorno, esquemaEstorno, formatarDataLocal } from '@/lib/gast
 import { formatarReais } from '@/lib/money';
 import { type CamposTroca, type DadosTroca, esquemaTroca } from '@/lib/rifa';
 import { valorParaCampo } from '@/lib/tipo';
+import { useEhGestor } from '@/lib/useEhGestor';
 
 export default function DetalheRifa() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { pessoa } = useSessao();
-  const gestor = pessoa?.papel === 'gestor';
+  const gestor = useEhGestor();
   const rifa = useRifa(id);
   const vendas = useVendasRifa(id);
 

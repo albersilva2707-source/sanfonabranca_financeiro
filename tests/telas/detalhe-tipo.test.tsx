@@ -19,7 +19,7 @@ jest.mock('@/data/auth', () => ({ useSessao: jest.fn() }));
 jest.mock('@/data/supabase', () => ({ supabase: {} }));
 
 function preparar(papel: 'gestor' | 'diretoria', custo: object = {}) {
-  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', papel } } as never);
+  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', papel, ativo: true } } as never);
   jest.mocked(useCustoDoTipo).mockReturnValue({
     isPending: false,
     isError: false,
@@ -111,4 +111,12 @@ it('qualquer um da Diretoria abre o detalhe de quem usa o figurino', async () =>
 
   await fireEvent.press(screen.getByRole('button', { name: 'Bia (inativo)' }));
   expect(mockIr).toHaveBeenLastCalledWith({ pathname: '/brincantes/[id]', params: { id: 'b2' } });
+});
+
+it('Diretoria (consulta) não vê o botão de editar', async () => {
+  preparar('diretoria');
+  await render(<DetalheTipo />);
+
+  expect(await screen.findByText('Custo de cada um')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Editar tipo' })).toBeNull();
 });

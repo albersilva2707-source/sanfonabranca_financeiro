@@ -7,10 +7,10 @@ import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/components/Botao';
+import { SoGestor } from '@/components/SoGestor';
 import { CampoTexto, MensagemErro } from '@/components/CampoTexto';
 import { Tela } from '@/components/Tela';
 import { cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import { useEstornarGasto, useGasto, type Gasto } from '@/data/gastos';
 import {
   esquemaEstorno,
@@ -24,7 +24,6 @@ import { formatarReais } from '@/lib/money';
 
 export default function DetalheGasto() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { pessoa } = useSessao();
   const consulta = useGasto(id);
 
   if (consulta.isPending) {
@@ -49,9 +48,11 @@ export default function DetalheGasto() {
       <Dados gasto={gasto} />
       {gasto.estornadoEm ? (
         <Estornado gasto={gasto} />
-      ) : pessoa?.papel === 'gestor' ? (
-        <Estornar id={gasto.id} />
-      ) : null}
+      ) : (
+        <SoGestor>
+          <Estornar id={gasto.id} />
+        </SoGestor>
+      )}
     </Tela>
   );
 }

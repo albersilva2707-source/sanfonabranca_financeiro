@@ -9,11 +9,11 @@ import { Botao } from '@/components/Botao';
 import { Filtro } from '@/components/Filtro';
 import { ItemGasto } from '@/components/ItemGasto';
 import { cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import { useGastos, type Situacao } from '@/data/gastos';
 import { useTipos } from '@/data/tipos';
 import type { Categoria } from '@/domain/tipos';
 import { CATEGORIAS, ROTULO_CATEGORIA } from '@/lib/gasto';
+import { useEhGestor } from '@/lib/useEhGestor';
 
 const OPCOES_CATEGORIA = CATEGORIAS.map((c) => ({ valor: c, titulo: ROTULO_CATEGORIA[c] }));
 const OPCOES_SITUACAO = [
@@ -23,8 +23,7 @@ const OPCOES_SITUACAO = [
 
 export default function Gastos() {
   const router = useRouter();
-  const { pessoa } = useSessao();
-  const gestor = pessoa?.papel === 'gestor';
+  const gestor = useEhGestor();
   const [categoria, setCategoria] = useState<Categoria | undefined>(undefined);
   const [tipoId, setTipoId] = useState<string | undefined>(undefined);
   const [situacao, setSituacao] = useState<Situacao | undefined>(undefined);

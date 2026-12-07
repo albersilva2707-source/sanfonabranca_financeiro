@@ -6,14 +6,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Botao } from '@/components/Botao';
 import { Tela } from '@/components/Tela';
 import { alvoToque, cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import { type RifaResumo, useRifas } from '@/data/rifas';
 import { formatarReais } from '@/lib/money';
+import { useEhGestor } from '@/lib/useEhGestor';
 
 export default function Rifas() {
   const router = useRouter();
-  const { pessoa } = useSessao();
-  const gestor = pessoa?.papel === 'gestor';
+  const gestor = useEhGestor();
   const rifas = useRifas();
 
   return (

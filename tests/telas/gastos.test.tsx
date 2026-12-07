@@ -48,7 +48,7 @@ const GASTOS = [
 ];
 
 function comPapel(papel: 'gestor' | 'diretoria') {
-  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', papel } } as never);
+  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', papel, ativo: true } } as never);
 }
 
 function comGastos(lista: unknown[]) {

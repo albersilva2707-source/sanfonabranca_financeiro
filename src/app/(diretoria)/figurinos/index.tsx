@@ -7,15 +7,14 @@ import { AvisoRateioFechado } from '@/components/AvisoRateioFechado';
 import { Botao } from '@/components/Botao';
 import { Tela } from '@/components/Tela';
 import { alvoToque, cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import { useCustosPorTipo, useResumoRateio, type CustoTipo, type ResumoRateio } from '@/data/gastos';
 import { formatarReais } from '@/lib/money';
 import { contarBrincantes } from '@/lib/tipo';
+import { useEhGestor } from '@/lib/useEhGestor';
 
 export default function Figurinos() {
   const router = useRouter();
-  const { pessoa } = useSessao();
-  const gestor = pessoa?.papel === 'gestor';
+  const gestor = useEhGestor();
   const custos = useCustosPorTipo();
   const resumo = useResumoRateio();
 

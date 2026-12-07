@@ -30,8 +30,8 @@ const INADIMPLENTES = [
 
 const ok = (data: unknown) => ({ isPending: false, isError: false, data, refetch: jest.fn() });
 
-function preparar(papel: 'gestor' | 'diretoria', fechadoEm: string | null) {
-  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', nome: 'Ana', papel }, sair: jest.fn() } as never);
+function preparar(papel: 'gestor' | 'diretoria', fechadoEm: string | null, ativo = true) {
+  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', nome: 'Ana', papel, ativo }, sair: jest.fn() } as never);
   jest.mocked(useRateio).mockReturnValue({ data: { fechadoEm, fechadoPor: null } } as never);
   jest.mocked(useTotaisPainel).mockReturnValue(ok(TOTAIS) as never);
   jest.mocked(useInadimplentes).mockReturnValue(ok(INADIMPLENTES) as never);
@@ -150,4 +150,14 @@ it('todos da Diretoria abrem o histórico', async () => {
 
   await fireEvent.press(screen.getByRole('button', { name: 'Histórico' }));
   expect(mockIr).toHaveBeenCalledWith('/historico');
+});
+
+it('gestor inativo não vê nenhum botão de gestor (o banco também recusa)', async () => {
+  preparar('gestor', null, false);
+  await render(<Painel />);
+
+  expect(screen.getByText('Você tem acesso de consulta.')).toBeOnTheScreen();
+  for (const nome of ['Lançar', 'Usuários e papéis', 'Fechar rateio']) {
+    expect(screen.queryByRole('button', { name: nome })).toBeNull();
+  }
 });

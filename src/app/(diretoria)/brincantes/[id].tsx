@@ -13,7 +13,6 @@ import { ItemLancamento } from '@/components/ItemLancamento';
 import { ItemParcela } from '@/components/ItemParcela';
 import { Tela } from '@/components/Tela';
 import { cores, espaco, texto } from '@/components/tema';
-import { useSessao } from '@/data/auth';
 import { useEstornarLancamento, useLancamentos, useSaldo, type LancamentoDetalhe } from '@/data/lancamentos';
 import {
   useAlterarVencimento,
@@ -37,12 +36,12 @@ import {
   type CamposParcelamento,
   type DadosParcelamento,
 } from '@/lib/parcela';
+import { useEhGestor } from '@/lib/useEhGestor';
 
 export default function DetalheBrincante() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { pessoa: usuario } = useSessao();
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = useEhGestor();
   const pessoa = useFigurinoDaPessoa(id);
   const parcelas = useParcelas(id);
   const rateio = useRateio();

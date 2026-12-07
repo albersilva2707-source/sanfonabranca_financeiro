@@ -49,7 +49,7 @@ const VENDA = {
 };
 
 function comPapel(papel: 'gestor' | 'diretoria') {
-  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', nome: 'Eu', papel } } as never);
+  jest.mocked(useSessao).mockReturnValue({ pessoa: { id: 'p', nome: 'Eu', papel, ativo: true } } as never);
 }
 
 const mutacao = () => jest.fn(async () => undefined);

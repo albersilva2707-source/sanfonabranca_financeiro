@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 
 import { cores } from '@/components/tema';
 import { useSessao } from '@/data/auth';
+import { ehGestor } from '@/lib/login';
 
 export default function LayoutDiretoria() {
   const { pessoa } = useSessao();
@@ -19,7 +20,7 @@ export default function LayoutDiretoria() {
       <Stack.Screen name="brincantes/[id]" options={{ title: 'Brincante' }} />
       <Stack.Screen name="rifas/index" options={{ title: 'Rifas' }} />
       <Stack.Screen name="rifas/[id]" options={{ title: 'Rifa' }} />
-      <Stack.Protected guard={pessoa?.papel === 'gestor'}>
+      <Stack.Protected guard={ehGestor(pessoa)}>
         <Stack.Screen name="usuarios/index" options={{ title: 'Usuários e papéis' }} />
         <Stack.Screen name="usuarios/nova" options={{ title: 'Cadastrar pessoa' }} />
         <Stack.Screen name="usuarios/[id]" options={{ title: 'Editar pessoa' }} />
