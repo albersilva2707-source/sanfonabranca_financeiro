@@ -245,7 +245,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Trocar o beneficiário de B para C gera 3 lançamentos e o saldo de A não muda (critério 4b): `rifas.test.sql` e teste do detalhe da rifa
 - [x] Divisão R$ 30 + R$ 20 funciona; somas de R$ 49 ou R$ 51 são recusadas no app e no banco (critério 4c): app (`rifa.test.ts`, telas Lançar e detalhe) e banco (QFE14)
 **Verificação:**
-- [x] Testes das RPCs (incluindo soma inválida chamada direto no banco): `rifas.test.sql` + integração `tests/integracao/rifas.test.ts` (rodados no commit do banco; não rodados de novo no commit do app, com o Docker parado)
+- [x] Testes das RPCs (incluindo soma inválida chamada direto no banco): `rifas.test.sql` + integração `tests/integracao/rifas.test.ts` (rodados de novo depois do app: pgTAP 288/288, integração 36/36)
 - [ ] Manual: lançar, dividir e trocar (pendente no celular)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0011_rifas.sql`, `app/(diretoria)/rifas/{index,editar,[id]}.tsx`, `app/(diretoria)/lancar.tsx`, `src/components/EditorDivisao.tsx`, `src/data/rifas.ts`, `src/lib/rifa.ts`, `src/domain/divisao.ts`
