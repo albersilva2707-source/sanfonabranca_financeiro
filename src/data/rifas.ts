@@ -88,7 +88,7 @@ export async function salvarRifa({ id, nome, valorBilheteCentavos }: DadosRifa &
 
 /** Venda, troca e estorno mudam a rifa e o saldo de quem recebe (não dá para saber quem antes). */
 function invalidarRifas(cliente: ReturnType<typeof useQueryClient>) {
-  for (const chave of ['rifas', 'vendas-rifa', 'saldo', 'lancamentos', 'historico']) {
+  for (const chave of ['rifas', 'vendas-rifa', 'saldo', 'lancamentos', 'historico', 'painel']) {
     void cliente.invalidateQueries({ queryKey: [chave] });
   }
 }

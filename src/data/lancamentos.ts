@@ -73,6 +73,8 @@ function invalidarPessoa(cliente: ReturnType<typeof useQueryClient>, pessoaId: s
   void cliente.invalidateQueries({ queryKey: ['saldo', pessoaId] });
   void cliente.invalidateQueries({ queryKey: ['lancamentos', pessoaId] });
   void cliente.invalidateQueries({ queryKey: ['historico'] });
+  void cliente.invalidateQueries({ queryKey: ['painel'] });
+  void cliente.invalidateQueries({ queryKey: ['saldo', 'lista'] });
 }
 
 export async function lancarPagamento({ pessoaId, valorCentavos }: { pessoaId: string; valorCentavos: number }) {

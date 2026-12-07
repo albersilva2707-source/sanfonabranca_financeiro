@@ -62,7 +62,11 @@ export function useGerarParcelas(pessoaId: string) {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: (dados: DadosParcelamento) => gerarParcelas({ pessoaId, ...dados }),
-    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['parcelas', pessoaId] }),
+    // parcelas e vencimentos mudam quem está em atraso no painel
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['parcelas', pessoaId] });
+      void cliente.invalidateQueries({ queryKey: ['painel'] });
+    },
   });
 }
 
@@ -77,6 +81,10 @@ export function useAlterarVencimento(pessoaId: string) {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: alterarVencimento,
-    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['parcelas', pessoaId] }),
+    // parcelas e vencimentos mudam quem está em atraso no painel
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['parcelas', pessoaId] });
+      void cliente.invalidateQueries({ queryKey: ['painel'] });
+    },
   });
 }
