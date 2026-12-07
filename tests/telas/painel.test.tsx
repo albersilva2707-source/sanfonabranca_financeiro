@@ -61,3 +61,11 @@ it('gestor vai para Lançar; Diretoria (consulta) não vê o botão', async () =
   await render(<Painel />);
   expect(screen.queryByRole('button', { name: 'Lançar' })).toBeNull();
 });
+
+it('todos da Diretoria abrem as rifas', async () => {
+  preparar('diretoria', null);
+  await render(<Painel />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Rifas' }));
+  expect(mockIr).toHaveBeenCalledWith('/rifas');
+});

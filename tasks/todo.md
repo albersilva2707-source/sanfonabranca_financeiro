@@ -241,15 +241,17 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T14: Rifas (beneficiário livre, divisão, troca)
 **Descrição:** criar as tabelas `rifas` e `vendas_rifa`; a RPC `lancar_venda_rifa(venda, divisao[])`, que valida soma = valor da venda e gera um crédito por beneficiário; e a RPC `trocar_beneficiarios`, que estorna e cria novos créditos. Criar a tela Rifas e a aba "Rifa" em Lançar, com o atalho "dividir igualmente".
 **Critérios de aceite:**
-- [ ] Venda sem troca credita quem vendeu; não existe opção "grupo" (critério 4)
-- [ ] Trocar o beneficiário de B para C gera 3 lançamentos e o saldo de A não muda (critério 4b)
-- [ ] Divisão R$ 30 + R$ 20 funciona; somas de R$ 49 ou R$ 51 são recusadas no app e no banco (critério 4c)
+- [x] Venda sem troca credita quem vendeu; não existe opção "grupo" (critério 4): `rifas.test.sql` e teste da tela Lançar
+- [x] Trocar o beneficiário de B para C gera 3 lançamentos e o saldo de A não muda (critério 4b): `rifas.test.sql` e teste do detalhe da rifa
+- [x] Divisão R$ 30 + R$ 20 funciona; somas de R$ 49 ou R$ 51 são recusadas no app e no banco (critério 4c): app (`rifa.test.ts`, telas Lançar e detalhe) e banco (QFE14)
 **Verificação:**
-- [ ] Testes das RPCs (incluindo soma inválida chamada direto no banco)
-- [ ] Manual: lançar, dividir e trocar
+- [x] Testes das RPCs (incluindo soma inválida chamada direto no banco): `rifas.test.sql` + integração `tests/integracao/rifas.test.ts` (rodados no commit do banco; não rodados de novo no commit do app, com o Docker parado)
+- [ ] Manual: lançar, dividir e trocar (pendente no celular)
 **Dependências:** T12
-**Arquivos:** `supabase/migrations/0011_rifas.sql`, `app/(diretoria)/rifas.tsx`, `app/(diretoria)/lancar.tsx`, `src/data/rifas.ts`, `src/domain/divisao.ts`
+**Arquivos:** `supabase/migrations/0011_rifas.sql`, `app/(diretoria)/rifas/{index,editar,[id]}.tsx`, `app/(diretoria)/lancar.tsx`, `src/components/EditorDivisao.tsx`, `src/data/rifas.ts`, `src/lib/rifa.ts`, `src/domain/divisao.ts`
 **Tamanho:** M
+
+**Notas:** a tela Rifas virou a pasta `rifas/` (lista, cadastro/edição e detalhe), como `figurinos/`. A venda é lançada na aba "Rifa" de Lançar, na pessoa que vendeu: crédito para ela ou dividido entre pessoas ativas (o editor de divisão começa com o vendedor). "Dividir igualmente" dá o centavo que sobra para o primeiro da lista. No detalhe da rifa, o gestor troca os beneficiários (a divisão atual vem preenchida) ou estorna a venda inteira com motivo; a Diretoria só vê. Com venda, o valor do bilhete fica travado no formulário (o banco recusa com QFE13).
 
 ### ✅ Checkpoint 3
 - [ ] Critérios 3, 4, 4b, 4c, 5 e 6 passando
