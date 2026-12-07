@@ -294,15 +294,17 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T17: Painel da Diretoria, lista de brincantes com busca, e inativação
 **Descrição:** painel com total gasto, arrecadado e a receber, inadimplentes e status do rateio. Lista de brincantes com busca por nome, paginação e saldo de cada um. Ação "marcar inativo", só para gestor.
 **Critérios de aceite:**
-- [ ] Com 200 brincantes de seed, a busca por nome responde em menos de 1 s
-- [ ] Um inativo mantém a dívida, as parcelas e o acesso ao app
-- [ ] Os totais do painel batem com o relatório e com a soma dos saldos
+- [x] Com 200 brincantes de seed, a busca por nome responde em menos de 1 s: com `supabase/seeds/brincantes_grande.sql` (220 na view), ~9 ms no banco; `tests/integracao/brincantes.test.ts` mede pela API (< 1 s)
+- [x] Um inativo mantém a dívida, as parcelas e o acesso ao app: `painel.test.sql` e `tests/integracao/inativacao.test.ts` (o João inativo entra, lê o mesmo saldo e ainda pode pagar)
+- [x] Os totais do painel batem com o relatório e com a soma dos saldos: o total gasto é o total geral do próprio relatório (`montarRelatorio`); arrecadado e a receber vêm somados da `saldo_brincante` (pgTAP confere com a soma)
 **Verificação:**
-- [ ] Teste de tela do painel
-- [ ] Manual: inativar um brincante e conferir o saldo
+- [x] Teste de tela do painel (`tests/telas/painel.test.tsx`), da lista (`brincantes.test.tsx`) e da inativação (`brincante.test.tsx`)
+- [ ] Manual: inativar um brincante e conferir o saldo (pendente no celular)
 **Dependências:** T12
-**Arquivos:** `app/(diretoria)/index.tsx`, `app/(diretoria)/brincantes/index.tsx`, `src/data/painel.ts`, `supabase/migrations/0012_painel_view.sql`
+**Arquivos:** `supabase/migrations/0014_painel.sql`, `app/(diretoria)/painel.tsx`, `app/(diretoria)/brincantes/index.tsx`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/painel.ts`, `src/data/brincantes.ts`, `supabase/seeds/brincantes_grande.sql`
 **Tamanho:** M
+
+**Notas:** o painel continua em `painel.tsx` (a rota inicial da Diretoria) e a migração é a `0014` (a `0012` virou o débito provisório da T15). **Arrecadado = só pagamentos** (o dinheiro que entrou); rifas, ajuda braçal e isenções aparecem à parte, e o crédito a favor também. **Inadimplente** = tem parcela vencida e não quitada, na data do celular; a função `inadimplentes(hoje)` usa a mesma distribuição do domínio (pagamento quita da mais antiga, abatimento das últimas), e a equivalência está provada pelos casos do pgTAP (não há paridade por integração porque o rateio local está aberto e fechá-lo é irreversível). No dia do vencimento ainda não está atrasada. Inativos aparecem nos inadimplentes, marcados. A lista de brincantes vem da `saldo_brincante` (quem tem figurino ou lançamento). Inativar pede confirmação e fica no fim do detalhe, só para gestor; reativar é direto. O seed de 200 brincantes **não** entra no `db reset`.
 
 ## T18: Auditoria de RLS e modo somente leitura da Diretoria (consulta)
 **Descrição:** revisar todas as tabelas, views e RPCs. Completar os testes de RLS por papel. Esconder todos os botões de edição para a Diretoria (consulta).
