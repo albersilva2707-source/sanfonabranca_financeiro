@@ -5,6 +5,7 @@ import { useSessao } from '@/data/auth';
 import { useAlterarVencimento, useFigurinoDaPessoa, useGerarParcelas, useParcelas } from '@/data/parcelas';
 import { useRateio } from '@/data/rateio';
 import { useEstornarLancamento, useLancamentos, useSaldo } from '@/data/lancamentos';
+import { useSalvarPessoa } from '@/data/pessoas';
 
 const mockIr = jest.fn();
 jest.mock('expo-router', () => ({
@@ -24,6 +25,7 @@ jest.mock('@/data/lancamentos', () => ({
   useEstornarLancamento: jest.fn(),
 }));
 jest.mock('@/data/auth', () => ({ useSessao: jest.fn() }));
+jest.mock('@/data/pessoas', () => ({ useSalvarPessoa: jest.fn() }));
 jest.mock('@/data/rateio', () => ({ useRateio: jest.fn() }));
 jest.mock('@/data/supabase', () => ({ supabase: {} }));
 
@@ -324,4 +326,70 @@ it('abre o histórico já filtrado neste brincante', async () => {
 
   await fireEvent.press(screen.getByRole('button', { name: 'Ver no histórico' }));
   expect(mockIr).toHaveBeenCalledWith({ pathname: '/historico', params: { pessoa: 'b1', nome: 'Ana' } });
+});
+
+// Inativar e reativar (T17) ----------------------------------------------------------------
+
+function salvarFalso() {
+  const mutateAsync = jest.fn(async () => undefined);
+  jest.mocked(useSalvarPessoa).mockReturnValue({ mutateAsync } as never);
+  return mutateAsync;
+}
+
+it('gestor inativa depois de confirmar, sabendo que a dívida continua', async () => {
+  const salvar = salvarFalso();
+  preparar();
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Marcar como inativo' }));
+  expect(
+    screen.getByText(
+      'A dívida, as parcelas e o histórico continuam. Ana segue entrando no app para ver o saldo e pode continuar pagando.',
+    ),
+  ).toBeOnTheScreen();
+  expect(salvar).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar inativação' }));
+
+  await waitFor(() => expect(salvar).toHaveBeenCalledWith({ id: 'b1', ativo: false }));
+});
+
+it('gestor pode desistir da inativação', async () => {
+  const salvar = salvarFalso();
+  preparar();
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Marcar como inativo' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(screen.queryByRole('button', { name: 'Confirmar inativação' })).toBeNull();
+  expect(salvar).not.toHaveBeenCalled();
+});
+
+it('gestor reativa um inativo', async () => {
+  const salvar = salvarFalso();
+  preparar({ pessoa: { ...ANA, ativo: false } });
+  await render(<DetalheBrincante />);
+
+  expect(screen.queryByRole('button', { name: 'Marcar como inativo' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Reativar' }));
+  await waitFor(() => expect(salvar).toHaveBeenCalledWith({ id: 'b1', ativo: true }));
+});
+
+it('recusa do banco ao inativar aparece na tela', async () => {
+  const salvar = salvarFalso();
+  salvar.mockRejectedValue(new Error('Não é possível ficar sem nenhum gestor ativo. Promova outra pessoa a gestor antes.'));
+  preparar();
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Marcar como inativo' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmar inativação' }));
+  expect(await screen.findByText(/nenhum gestor ativo/)).toBeOnTheScreen();
+});
+
+it('Diretoria (consulta) não inativa nem reativa', async () => {
+  salvarFalso();
+  preparar({ papel: 'diretoria' });
+  await render(<DetalheBrincante />);
+
+  expect(screen.queryByRole('button', { name: 'Marcar como inativo' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reativar' })).toBeNull();
 });

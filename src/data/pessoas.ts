@@ -87,13 +87,17 @@ export function useCadastrarPessoa() {
   });
 }
 
-export type MudancasPessoa = { id: string; papel?: Papel; tipoFigurinoId?: string | null };
+export type MudancasPessoa = { id: string; papel?: Papel; tipoFigurinoId?: string | null; ativo?: boolean };
 
-/** Altera papel e/ou figurino numa só gravação; só envia o que veio. */
-export async function salvarPessoa({ id, papel, tipoFigurinoId }: MudancasPessoa): Promise<void> {
+/**
+ * Altera papel, figurino e/ou ativo numa só gravação; só envia o que veio.
+ * Inativar não mexe na dívida: débito, parcelas e histórico continuam (SPEC).
+ */
+export async function salvarPessoa({ id, papel, tipoFigurinoId, ativo }: MudancasPessoa): Promise<void> {
   const linha = {
     ...(papel !== undefined && { papel }),
     ...(tipoFigurinoId !== undefined && { tipo_figurino_id: tipoFigurinoId }),
+    ...(ativo !== undefined && { ativo }),
   };
   // .select() devolve as linhas alteradas: a RLS ignora em silêncio quem não pode alterar.
   const { data, error } = await supabase.from('pessoas').update(linha).eq('id', id).select('id');
@@ -109,6 +113,10 @@ export function useSalvarPessoa() {
       void cliente.invalidateQueries({ queryKey: ['pessoas'] });
       void cliente.invalidateQueries({ queryKey: ['pessoa', id] });
       void cliente.invalidateQueries({ queryKey: ['custos'] }); // trocar o figurino muda o rateio
+      // ativo aparece no detalhe, na lista de brincantes e no painel
+      void cliente.invalidateQueries({ queryKey: ['figurino-da-pessoa', id] });
+      void cliente.invalidateQueries({ queryKey: ['saldo'] });
+      void cliente.invalidateQueries({ queryKey: ['painel'] });
     },
   });
 }

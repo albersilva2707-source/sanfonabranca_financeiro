@@ -31,6 +31,16 @@ describe('salvarPessoa', () => {
     await expect(salvarPessoa({ id: '1', papel: 'brincante' })).rejects.toThrow(/nenhum gestor ativo/);
   });
 
+  it('inativar e reativar mandam só a coluna ativo', async () => {
+    const inativar = respostaDoUpdate({ data: [{ id: '1' }], error: null });
+    await salvarPessoa({ id: '1', ativo: false });
+    expect(inativar.linha).toEqual({ ativo: false });
+
+    const reativar = respostaDoUpdate({ data: [{ id: '1' }], error: null });
+    await salvarPessoa({ id: '1', ativo: true });
+    expect(reativar.linha).toEqual({ ativo: true });
+  });
+
   it('quando uma linha muda, termina sem erro', async () => {
     respostaDoUpdate({ data: [{ id: '1' }], error: null });
     await expect(salvarPessoa({ id: '1', papel: 'diretoria' })).resolves.toBeUndefined();

@@ -22,6 +22,7 @@ import {
   useParcelas,
   type FigurinoDaPessoa,
 } from '@/data/parcelas';
+import { useSalvarPessoa } from '@/data/pessoas';
 import { useRateio } from '@/data/rateio';
 import { distribuirNasParcelas } from '@/domain/parcelas';
 import type { Parcela, ParcelaSituacao, Saldo } from '@/domain/tipos';
@@ -106,6 +107,7 @@ export default function DetalheBrincante() {
         variante="link"
         onPress={() => router.push({ pathname: '/historico', params: { pessoa: id, nome: dados.nome } })}
       />
+      {gestor ? <AtivoOuInativo pessoa={dados} /> : null}
     </Tela>
   );
 }
@@ -114,6 +116,53 @@ function textoFigurino(p: FigurinoDaPessoa): string {
   if (!p.tipo) return 'Sem figurino no rateio.';
   if (p.valorFigurinoCentavos === null) return `Figurino: ${p.tipo.nome} · valor definido no fechamento do rateio`;
   return `Figurino: ${p.tipo.nome} · ${formatarReais(p.valorFigurinoCentavos)} (congelado no fechamento)`;
+}
+
+/** Só gestor. Inativar pede confirmação; a dívida continua (SPEC: "Brincante que sai do grupo"). */
+function AtivoOuInativo({ pessoa }: { pessoa: FigurinoDaPessoa }) {
+  const salvar = useSalvarPessoa();
+  const [confirmando, setConfirmando] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function mudar(ativo: boolean) {
+    setErro(null);
+    setSalvando(true);
+    try {
+      await salvar.mutateAsync({ id: pessoa.id, ativo });
+      setConfirmando(false);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar. Tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <View style={styles.form}>
+      <Text accessibilityRole="header" style={styles.secao}>
+        Situação
+      </Text>
+      {!pessoa.ativo ? (
+        <>
+          <Text style={texto.pequeno}>Inativo: continua devendo e pode pagar, mas não entra em novas vendas de rifa.</Text>
+          <Botao titulo="Reativar" variante="link" onPress={() => void mudar(true)} carregando={salvando} />
+        </>
+      ) : confirmando ? (
+        <>
+          <Text style={texto.corpo}>
+            A dívida, as parcelas e o histórico continuam. {pessoa.nome} segue entrando no app para ver o saldo e pode
+            continuar pagando.
+          </Text>
+          <Botao titulo="Confirmar inativação" onPress={() => void mudar(false)} carregando={salvando} />
+          <Botao titulo="Cancelar" variante="link" onPress={() => setConfirmando(false)} />
+        </>
+      ) : (
+        <Botao titulo="Marcar como inativo" variante="link" onPress={() => setConfirmando(true)} />
+      )}
+      <MensagemErro texto={erro} />
+    </View>
+  );
 }
 
 function FormParcelamento({ pessoaId, valorCentavos }: { pessoaId: string; valorCentavos: number }) {
