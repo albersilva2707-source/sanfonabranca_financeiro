@@ -309,12 +309,14 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T18: Auditoria de RLS e modo somente leitura da Diretoria (consulta)
 **Descrição:** revisar todas as tabelas, views e RPCs. Completar os testes de RLS por papel. Esconder todos os botões de edição para a Diretoria (consulta).
 **Critérios de aceite:**
-- [ ] O brincante A não lê nada do brincante B, em nenhuma tabela ou view (critério 7)
-- [ ] A Diretoria (consulta) lê tudo e não grava nada, nem por chamada direta à API (critério 7b)
-- [ ] O figurinista (gestor) faz tudo que o tesoureiro-chefe faz (critério 7c)
+- [x] O brincante A não lê nada do brincante B, em nenhuma tabela ou view (critério 7)
+- [x] A Diretoria (consulta) lê tudo e não grava nada, nem por chamada direta à API (critério 7b)
+- [x] O figurinista (gestor) faz tudo que o tesoureiro-chefe faz (critério 7c)
 **Verificação:**
-- [ ] `npm run test:rls` cobre todas as tabelas e RPCs
+- [x] `npm run test:rls` cobre todas as tabelas e RPCs
 - [ ] Manual: navegar como Diretoria (consulta) sem ver nenhum botão de edição
+**Notas:** `supabase/tests/database/rls_auditoria.test.sql` (93 asserções): catálogo (RLS em toda tabela, views security_invoker, nada para anon, search_path fixo, listas exatas de RPCs e colunas graváveis por authenticated — objeto novo sem grant explícito quebra o teste), brincante × outro brincante em cada tabela/view/RPC, Diretoria lendo tudo e recusada em todo insert/update/delete/RPC, figurinista fazendo todas as ações de gestor, gestor inativo sem poderes, anon sem acesso. `tests/integracao/rls.test.ts` repete o essencial pela API. Migration 0015 revoga EXECUTE de duas funções de trigger e os privilégios padrão do schema public. No app, `ehGestor` (= `is_gestor()`: gestor **ativo**) e `SoGestor` substituem `papel === 'gestor'` repetido.
+**Decisão para revisar:** o brincante beneficiado por uma venda de rifa vê a linha dessa venda (com o id de quem vendeu, sem o nome), porque é a origem do próprio crédito. Rifas (nome e valor do bilhete) e a data de fechamento do rateio são visíveis a todos.
 **Dependências:** T13, T14, T15, T16, T17
 **Arquivos:** `tests/rls/*.test.ts`, `src/components/SoGestor.tsx`, ajustes pontuais nas telas
 **Tamanho:** M
