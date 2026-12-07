@@ -265,14 +265,16 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T15: Tela "Meu figurino" (brincante)
 **Descrição:** tela inicial do brincante, com tipo e valor do figurino, pago, restante, barra de progresso, crédito a favor e próximas parcelas.
 **Critérios de aceite:**
-- [ ] Os valores batem com os que a Diretoria vê para o mesmo brincante
-- [ ] Mostra corretamente o estado "rateio ainda aberto" (valor provisório)
+- [x] Os valores batem com os que a Diretoria vê para o mesmo brincante: `meu_figurino.test.sql` e integração `tests/integracao/meu-figurino.test.ts` (saldo, tipo e parcelas iguais; com o rateio aberto)
+- [x] Mostra corretamente o estado "rateio ainda aberto" (valor provisório)
 **Verificação:**
-- [ ] Teste de tela
-- [ ] Manual: entrar como brincante do seed
+- [x] Teste de tela (`tests/telas/meu-figurino.test.tsx`, 9 testes)
+- [ ] Manual: entrar como brincante do seed (pendente no celular)
 **Dependências:** T12
-**Arquivos:** `app/(brincante)/index.tsx`, `src/components/ProgressoPagamento.tsx`
+**Arquivos:** `supabase/migrations/0012_debito_provisorio.sql`, `app/(brincante)/meu-figurino.tsx`, `src/components/ProgressoPagamento.tsx`, `src/components/ItemParcela.tsx`
 **Tamanho:** S
+
+**Notas:** resolvido o pendente da T12: com o rateio aberto, o débito do brincante saía 0 porque o provisório vinha de `custo_por_tipo`, que só a Diretoria lê. Agora `debito_provisorio(tipo)` (security definer) devolve só o valor cobrado do tipo, e só para a Diretoria ou para quem é daquele tipo; o brincante continua sem ver custos, materiais e despesas gerais. Para isso, `rateio_base` passou a responder também a código do servidor (`current_user` fora de `anon`/`authenticated`); pela API, nada muda. A tela continua em `meu-figurino.tsx` (o nome que a T3 já usava). A barra conta pagamentos + abatimentos sobre o débito, arredondada para baixo (100% só quando quitou); para o leitor de tela é um `progressbar` com o valor em texto. "Próximas parcelas" mostra até 3 parcelas não pagas (atrasadas primeiro, pela ordem de vencimento), com a mesma distribuição da Diretoria.
 
 ## T16: Histórico com filtros, autor e paginação
 **Descrição:** tela única de histórico. A Diretoria vê todos, com filtros por brincante, tipo e período; o brincante vê só o seu. Cada lançamento mostra o autor, a data e o vínculo com o estorno. A lista carrega aos poucos.
