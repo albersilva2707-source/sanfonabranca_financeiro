@@ -1,56 +1,202 @@
-# Welcome to your Expo app 👋
+# Sanfona Branca — controle financeiro da quadrilha
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App (Android e iPhone) para o controle financeiro da Quadrilha Sanfona Branca: gastos com
+figurino, rateio entre os brincantes, parcelas, pagamentos, rifas e o saldo de cada um.
+Feito com Expo (SDK 58) e Supabase. As regras estão em [SPEC.md](SPEC.md) e o plano em
+[tasks/todo.md](tasks/todo.md).
 
-## Get started
+- [Instalar no celular](#instalar-no-celular)
+- [Desenvolvimento local](#desenvolvimento-local)
+- [Produção: primeira vez](#produção-primeira-vez)
+- [Produção: atualizar](#produção-atualizar)
+- [Segredos](#segredos)
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Instalar no celular
 
-2. Start the app
+**Android.** Quem cuida do app manda um link (ou um QR code) do Expo.
 
-   ```bash
-   npx expo start
-   ```
+1. Abra o link no celular e toque em **Install**/**Baixar**.
+2. Se o Android avisar que o arquivo vem de uma fonte desconhecida, permita a instalação
+   para o navegador (Configurações → Instalar apps desconhecidos).
+3. Abra **Sanfona Branca**, digite o seu e-mail e o código de 6 números que chega por e-mail.
 
-In the output, you'll find options to open the app in a
+Só entra quem um gestor cadastrou. Se o código não chegar em 1 minuto, olhe o spam.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**iPhone.** Pendente: precisa da conta Apple Developer (US$ 99 por ano). Com ela, o app vai
+pelo TestFlight (ver [iOS](#5-ios-pendente-da-conta-apple)).
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## Desenvolvimento local
 
-When you're ready, run:
+Precisa de Node 20+, Docker Desktop e o app Expo Go no celular.
 
 ```bash
-npm run reset-project
+npm install
+npx supabase start                 # banco, Auth e Edge Functions locais (Docker)
+npx supabase status -o env         # copie a URL e a chave publicável para o .env.local
+cp .env.example .env.local
+npx expo start                     # abra no Expo Go pelo QR code
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+No celular, troque `127.0.0.1` pelo IP do computador na rede local, no `.env.local`.
+Os e-mails com código aparecem no Mailpit: http://127.0.0.1:54324.
 
-### Other setup steps
+Usuários do seed (`supabase/seed.sql`): `tesoureiro@sanfona.test` e `figurinista@sanfona.test`
+(gestores), `diretoria@sanfona.test` (consulta), `maria@sanfona.test` e `joao@sanfona.test`
+(brincantes).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Testes e verificações
 
-## Learn more
+```bash
+npx jest                    # regras de domínio e telas
+npm run test:rls            # banco: RLS, RPCs e auditoria por papel (pgTAP)
+npm run test:integracao     # API e Edge Function contra o Supabase local
+npx expo lint
+npx tsc --noEmit
+npx supabase db reset       # volta o banco local ao seed
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+---
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Produção: primeira vez
 
-## Join the community
+Ordem: Supabase → e-mail (Resend) → Auth → primeiro gestor → build do app. Os comandos usam
+o CLI do projeto (`npx supabase`, `npx eas-cli@latest`).
 
-Join our community of developers creating universal apps.
+### 1. Supabase
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+1. Em https://supabase.com/dashboard, crie o projeto **sanfona-branca** na região
+   **South America (São Paulo)**. Guarde a senha do banco num gerenciador de senhas.
+2. No terminal:
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref-do-projeto>
+   npx supabase db push                               # aplica supabase/migrations
+   npx supabase functions deploy cadastrar-pessoa
+   ```
+
+   Não rode o `seed.sql` em produção: ele cria usuários de teste.
+3. Em **Project Settings → API Keys**, copie a **Project URL** e a **publishable key**
+   (`sb_publishable_...`). A **secret key** não sai do painel.
+
+### 2. E-mail com o código (Resend)
+
+1. Crie a conta em https://resend.com e adicione o domínio da quadrilha
+   (ex.: `sanfonabranca.com.br`). Cadastre no DNS os registros que o Resend mostrar
+   (SPF e DKIM) e espere o domínio ficar **Verified**.
+2. Crie uma API key com permissão **Sending access**, só para esse domínio.
+3. No Supabase, **Authentication → Emails → SMTP Settings**, ligue o SMTP próprio:
+
+   | Campo | Valor |
+   |---|---|
+   | Sender email | `nao-responda@<domínio>` |
+   | Sender name | `Quadrilha Sanfona Branca` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | a API key do Resend |
+
+   (Confira os valores em https://resend.com/docs/send-with-smtp.) A API key fica só no
+   painel do Supabase; não vai para o repositório nem para o app.
+
+### 3. Auth (igual ao `supabase/config.jsonc`)
+
+Em **Authentication**:
+
+- **Sign In / Providers**: *Allow new users to sign up* **desligado** (só entra quem um
+  gestor cadastrou); *Confirm email* desligado; provedor **Email** ligado.
+- **Email OTP**: tamanho **6**, validade **3600** segundos.
+- **Emails → Templates**, em **Magic Link** e **Confirm signup**:
+  assunto `Seu código de acesso: {{ .Token }}` e o corpo de
+  [`supabase/templates/codigo.html`](supabase/templates/codigo.html).
+- **Rate Limits**: e-mails por hora **60** (a sessão fica salva no celular, então cada pessoa
+  pede código raramente).
+
+Teste: em **Authentication → Users → Add user**, crie um usuário com o seu e-mail e peça o
+código pelo app (passo 5). Ele deve chegar em menos de 1 minuto.
+
+### 4. Primeiro gestor
+
+O app só cadastra pessoas a partir de um gestor, então o primeiro é criado à mão:
+
+1. **Authentication → Users → Add user → Create new user**, com o e-mail do tesoureiro e
+   *Auto Confirm User* marcado.
+2. **SQL Editor**:
+
+   ```sql
+   insert into public.pessoas (id, nome, email, papel)
+   select id, 'Nome do Tesoureiro', email, 'gestor'
+     from auth.users where email = 'tesoureiro@exemplo.com';
+   ```
+
+Daí em diante, as pessoas são cadastradas pelo app (Usuários e papéis).
+
+### 5. Build Android (APK)
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init            # liga o projeto ao Expo (grava o projectId no app.json: faça commit)
+
+# variáveis do app no Expo (públicas por natureza: vão dentro do APK)
+npx eas-cli@latest env:set --environment preview --name EXPO_PUBLIC_SUPABASE_URL \
+  --value https://<ref-do-projeto>.supabase.co --visibility plaintext
+npx eas-cli@latest env:set --environment preview --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+  --value sb_publishable_... --visibility plaintext
+
+npx eas-cli@latest build --platform android --profile preview
+```
+
+
+O `.env.local` **não** vai para o build na nuvem: o app usa as variáveis do ambiente
+`preview` do Expo. Se alguém puser a chave secreta ali, o app não abre (ver
+`src/lib/configuracao.ts`).
+
+No fim, o Expo mostra o link e o QR code do APK. Teste de ponta a ponta antes de distribuir:
+entrar como o gestor, cadastrar um brincante, lançar um pagamento e conferir o saldo.
+
+### 6. iOS (pendente da conta Apple)
+
+Com a conta Apple Developer:
+
+```bash
+npx eas-cli@latest env:set --environment production ...   # as mesmas duas variáveis
+npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest submit --platform ios                      # envia para o TestFlight
+```
+
+Os brincantes instalam o **TestFlight** e entram pelo convite.
+
+---
+
+## Produção: atualizar
+
+1. Rode todos os testes (acima).
+2. Antes de mudar o banco, guarde uma cópia: `npx supabase db dump --data-only -f backup.sql`
+   (arquivo fora do repositório; ele tem dados pessoais).
+3. `npx supabase db push` e, se a função mudou, `npx supabase functions deploy cadastrar-pessoa`.
+4. Novo APK: `npx eas-cli@latest build --platform android --profile preview` e mande o link.
+
+As migrations só andam para frente: para desfazer uma, escreva outra migration. Lançamentos
+financeiros nunca são apagados (o banco recusa).
+
+---
+
+## Segredos
+
+| O quê | Onde fica | No repositório? | No app? |
+|---|---|---|---|
+| URL do projeto e chave publicável | `.env.local` (local) e variáveis do Expo | não | sim, é pública |
+| Chave secreta / service_role | só no painel do Supabase (a Edge Function recebe sozinha) | **nunca** | **nunca** |
+| API key do Resend | só no SMTP do Supabase | **nunca** | **nunca** |
+| Senha do banco | gerenciador de senhas | **nunca** | **nunca** |
+
+`.gitignore` exclui todo `.env*` menos o `.env.example`. A proteção dos dados é a RLS no banco
+(`supabase/tests/database/rls_auditoria.test.sql`), não o app.
+
+`npm audit` (dez/2026): 22 avisos moderados, todos do `minimatch` usado só por ferramentas de
+build e teste (Jest, `@expo/fingerprint`), sem entrada de usuário. Nenhum alto ou crítico.
+Não use `npm audit fix --force`: ele troca a versão do Expo.

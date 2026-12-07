@@ -335,10 +335,12 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Critérios de aceite:**
 - [ ] O código de login chega no e-mail real em menos de 1 minuto
 - [ ] O APK instala e funciona em um Android real; o iOS funciona via TestFlight, ou fica registrado como pendente da conta Apple (critério 8)
-- [ ] Nenhuma chave secreta no repositório nem no app
+- [x] Nenhuma chave secreta no repositório nem no app
 **Verificação:**
 - [ ] Manual: login e um pagamento de ponta a ponta em produção
-- [ ] Varredura de segredos no repositório
+- [x] Varredura de segredos no repositório
+**Notas (preparação feita, 07/12/2026):** decisões do usuário: identificador `br.com.sanfonabranca.financeiro`; e-mail pelo Resend com domínio próprio; iOS **pendente da conta Apple** (critério 8 fica pendente para iPhone); o usuário cria as contas (Supabase, Resend, Expo) seguindo o roteiro do README. Feito: `eas.json` (preview = APK interno, ambiente `preview` do Expo), identificadores no `app.json`, `src/lib/configuracao.ts` (o app não abre com chave secreta), README com desenvolvimento, roteiro de produção e instalação. Varredura de segredos no conteúdo e no histórico: limpa. `npm audit`: 22 moderados (minimatch, só ferramentas de build/teste), nenhum alto/crítico. `expo-doctor`: 20/20.
+**Falta (depende das contas):** criar o projeto Supabase e rodar `db push`/`functions deploy`; Resend + SMTP; primeiro gestor; `eas init` + `eas env:set` + build do APK; teste de ponta a ponta no Android real.
 **Dependências:** T18 · ⚠️ **perguntar antes:** contratar o provedor de e-mail e a conta Apple
 **Arquivos:** `eas.json`, `app.json`, `README.md`, `.env.example`
 **Tamanho:** M

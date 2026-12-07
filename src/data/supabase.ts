@@ -5,17 +5,15 @@ import 'react-native-url-polyfill/auto';
 
 import { createClient } from '@supabase/supabase-js';
 
+import { conferirConfiguracao } from '@/lib/configuracao';
+
 import { ArmazenamentoSeguro } from './armazenamentoSeguro';
 
 // O Expo só injeta variáveis EXPO_PUBLIC_ lidas assim, por extenso.
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const chavePublicavel = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
-if (!url || !chavePublicavel) {
-  throw new Error(
-    'Configure EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY no .env.local (veja .env.example).',
-  );
-}
+const { url, chave: chavePublicavel } = conferirConfiguracao(
+  process.env.EXPO_PUBLIC_SUPABASE_URL,
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+);
 
 export const supabase = createClient(url, chavePublicavel, {
   auth: {
