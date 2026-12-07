@@ -38,11 +38,19 @@ it('pagamentos, abatimentos e estorno: a view e o domínio dão o mesmo saldo pa
         'abatimentosCentavos:abatimentos_centavos, creditosCentavos:creditos_centavos, ' +
         'restanteCentavos:restante_centavos, creditoAFavorCentavos:credito_a_favor_centavos, isento',
     );
-  const lancamentos = await gestor
-    .from('lancamentos')
-    .select('id, pessoa_id, tipo, valor_centavos, estorno_de, isencao_total');
+  // em páginas: a API devolve no máximo 1.000 linhas por vez (max_rows) e corta sem erro
+  const lancamentos: { data: Record<string, unknown>[] } = { data: [] };
+  for (let inicio = 0; ; inicio += 1000) {
+    const pagina = await gestor
+      .from('lancamentos')
+      .select('id, pessoa_id, tipo, valor_centavos, estorno_de, isencao_total')
+      .order('id')
+      .range(inicio, inicio + 999);
+    expect(pagina.error).toBeNull();
+    lancamentos.data.push(...pagina.data!);
+    if (pagina.data!.length < 1000) break;
+  }
   expect(saldos.error).toBeNull();
-  expect(lancamentos.error).toBeNull();
 
   const linhas = saldos.data as unknown as ({ pessoaId: string; debitoCentavos: number } & Record<string, unknown>)[];
   expect(linhas.map((l) => l.pessoaId)).toEqual(expect.arrayContaining([MARIA, JOAO]));
