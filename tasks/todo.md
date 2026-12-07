@@ -279,15 +279,17 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T16: Histórico com filtros, autor e paginação
 **Descrição:** tela única de histórico. A Diretoria vê todos, com filtros por brincante, tipo e período; o brincante vê só o seu. Cada lançamento mostra o autor, a data e o vínculo com o estorno. A lista carrega aos poucos.
 **Critérios de aceite:**
-- [ ] O estorno aparece ligado ao lançamento original
-- [ ] O brincante não consegue filtrar para outro brincante (a RLS garante)
-- [ ] A rolagem com 1.000 lançamentos de seed fica fluida
+- [x] O estorno aparece ligado ao lançamento original (nos dois sentidos): `historico.test.sql`, integração `tests/integracao/historico.test.ts` e teste de tela
+- [x] O brincante não consegue filtrar para outro brincante (a RLS garante): pgTAP e integração (filtrar pelo João devolve vazio para a Maria); a tela do brincante nem oferece o filtro e sempre pede o próprio id
+- [ ] A rolagem com 1.000 lançamentos de seed fica fluida: no banco, cada página de 30 leva de 2 a 14 ms com ~1.090 lançamentos; falta ver a rolagem no celular
 **Verificação:**
-- [ ] Teste de tela com filtros
-- [ ] Manual: rolar o histórico com o seed grande
+- [x] Teste de tela com filtros (`tests/telas/historico.test.tsx`, 8 testes)
+- [ ] Manual: rolar o histórico com o seed grande (`supabase/seeds/historico_grande.sql`; pendente no celular)
 **Dependências:** T12
-**Arquivos:** `app/historico.tsx`, `src/data/historico.ts`, `src/components/ItemLancamento.tsx`
+**Arquivos:** `supabase/migrations/0013_historico.sql`, `app/historico.tsx`, `src/data/historico.ts`, `src/lib/historico.ts`, `src/components/ItemLancamento.tsx`, `supabase/seeds/historico_grande.sql`
 **Tamanho:** M
+
+**Notas:** view `historico_lancamentos` (security_invoker): pessoa, autor, rifa e vendedor, e o estorno ligado ao original nos dois sentidos. **O brincante vê o nome de quem lançou** (a SPEC pede que todo lançamento mostre o gestor): `nome_do_autor` só revela nomes de quem é da Diretoria; e-mail e o resto continuam fechados (decisão para revisar). Quem vendeu a rifa só aparece para quem pode ver a venda (Diretoria e o próprio vendedor). A rota é `src/app/historico.tsx`, na raiz, para os dois papéis; o brincante tem filtro de tipo e período, sem o de pessoa. Página de 30, na ordem do índice `(criado_em desc, id)`. Ponto de atenção: com os joins da view o banco ordena todas as linhas visíveis antes de cortar a página; com milhares é rápido, mas se o livro-caixa passar de dezenas de milhares, trocar a paginação por cursor (keyset). O seed grande **não** entra no `db reset`; lançamento não se apaga, então para limpar é `npx supabase db reset`.
 
 ## T17: Painel da Diretoria, lista de brincantes com busca, e inativação
 **Descrição:** painel com total gasto, arrecadado e a receber, inadimplentes e status do rateio. Lista de brincantes com busca por nome, paginação e saldo de cada um. Ação "marcar inativo", só para gestor.
