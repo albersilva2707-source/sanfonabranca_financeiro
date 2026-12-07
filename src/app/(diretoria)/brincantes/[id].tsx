@@ -101,6 +101,11 @@ export default function DetalheBrincante() {
         Lançamentos
       </Text>
       <Lancamentos pessoaId={id} lancamentos={lancamentos.data} gestor={gestor} />
+      <Botao
+        titulo="Ver no histórico"
+        variante="link"
+        onPress={() => router.push({ pathname: '/historico', params: { pessoa: id, nome: dados.nome } })}
+      />
     </Tela>
   );
 }

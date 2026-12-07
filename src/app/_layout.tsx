@@ -7,6 +7,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 
+import { cores } from '@/components/tema';
 import { SessaoProvider, useSessao } from '@/data/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -57,6 +58,13 @@ function Navegacao() {
       </Stack.Protected>
       <Stack.Protected guard={area === 'brincante'}>
         <Stack.Screen name="(brincante)" />
+      </Stack.Protected>
+      {/* Diretoria e brincante: o que cada um vê é a RLS que decide */}
+      <Stack.Protected guard={Boolean(session) && !semConexao}>
+        <Stack.Screen
+          name="historico"
+          options={{ headerShown: true, title: 'Histórico', headerTintColor: cores.primaria, headerBackTitle: 'Voltar' }}
+        />
       </Stack.Protected>
     </Stack>
   );

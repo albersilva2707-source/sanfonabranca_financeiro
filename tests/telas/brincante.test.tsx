@@ -317,3 +317,11 @@ it('ajuda braçal mostra a descrição; isenção em % mostra o percentual e o m
     screen.getByLabelText('Ajuda braçal, R$ 30,00, Costura das saias, 11/08/2026, por Tesoureiro'),
   ).toBeOnTheScreen();
 });
+
+it('abre o histórico já filtrado neste brincante', async () => {
+  preparar({ papel: 'diretoria' });
+  await render(<DetalheBrincante />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver no histórico' }));
+  expect(mockIr).toHaveBeenCalledWith({ pathname: '/historico', params: { pessoa: 'b1', nome: 'Ana' } });
+});

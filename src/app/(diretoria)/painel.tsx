@@ -33,6 +33,7 @@ export default function Painel() {
       <Botao titulo="Gastos" onPress={() => router.push('/gastos')} />
       <Botao titulo="Relatório de gastos" onPress={() => router.push('/relatorio')} />
       <Botao titulo="Rifas" onPress={() => router.push('/rifas')} />
+      <Botao titulo="Histórico" onPress={() => router.push('/historico')} />
       {gestor ? <Botao titulo="Lançar" onPress={() => router.push('/lancar')} /> : null}
       {gestor ? <Botao titulo="Usuários e papéis" onPress={() => router.push('/usuarios')} /> : null}
       {gestor && rateio.data && !fechadoEm ? (

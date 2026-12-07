@@ -2,6 +2,7 @@
 // crédito a favor e as próximas parcelas. Lê as mesmas fontes do detalhe do brincante
 // na Diretoria (saldo_brincante, parcelas, distribuirNasParcelas), só que da própria
 // pessoa (a RLS garante). Com o rateio aberto, o valor é provisório.
+import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -22,6 +23,7 @@ import { hojeIso } from '@/lib/parcela';
 const PROXIMAS = 3;
 
 export default function MeuFigurino() {
+  const router = useRouter();
   const { pessoa, sair } = useSessao();
   const id = pessoa?.id ?? '';
   const figurino = useFigurinoDaPessoa(id);
@@ -64,6 +66,7 @@ export default function MeuFigurino() {
       </Text>
       <Text style={texto.corpo}>Olá, {pessoa?.nome}.</Text>
       {conteudo}
+      <Botao titulo="Meu histórico" variante="link" onPress={() => router.push('/historico')} />
       <Botao titulo="Sair" variante="link" onPress={sair} />
     </Tela>
   );

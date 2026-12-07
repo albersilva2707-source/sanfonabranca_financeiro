@@ -6,6 +6,8 @@ import { useSaldo } from '@/data/lancamentos';
 import { useFigurinoDaPessoa, useParcelas } from '@/data/parcelas';
 import { useRateio } from '@/data/rateio';
 
+const mockIr = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockIr }) }));
 jest.mock('@/data/auth', () => ({ useSessao: jest.fn() }));
 jest.mock('@/data/parcelas', () => ({ useFigurinoDaPessoa: jest.fn(), useParcelas: jest.fn() }));
 jest.mock('@/data/lancamentos', () => ({ useSaldo: jest.fn() }));
@@ -181,4 +183,12 @@ it('sai da conta', async () => {
 
   await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
   expect(sair).toHaveBeenCalled();
+});
+
+it('abre o próprio histórico', async () => {
+  preparar();
+  await render(<MeuFigurino />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Meu histórico' }));
+  expect(mockIr).toHaveBeenCalledWith('/historico');
 });

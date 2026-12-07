@@ -16,12 +16,16 @@ export function ItemLancamento({
   lancamento: l,
   estornado,
   acao,
+  extras = [],
 }: {
   lancamento: LancamentoDetalhe;
   estornado: boolean;
   /** Ex.: o botão de estornar, só para gestor. */
   acao?: ReactNode;
+  /** Linhas a mais abaixo do tipo (histórico: a pessoa, a rifa, o vínculo com o estorno). */
+  extras?: (string | null)[];
 }) {
+  const linhas = extras.filter((e): e is string => Boolean(e));
   const nome = descreverLancamento(l);
   const valor = formatarReais(l.valorCentavos);
   const detalhe = [formatarDataLocal(new Date(l.criadoEm)), l.criadoPor ? `por ${l.criadoPor.nome}` : null]
@@ -30,12 +34,19 @@ export function ItemLancamento({
   const sobre =
     l.descricao ?? (l.percentualCentesimos ? `${formatarPercentual(l.percentualCentesimos)} do figurino` : null);
   const motivo = l.motivo ? `motivo: ${l.motivo}` : null;
-  const rotulo = [nome, valor, sobre, detalhe, motivo, estornado ? 'estornado' : null].filter(Boolean).join(', ');
+  const rotulo = [nome, valor, ...linhas, sobre, detalhe, motivo, estornado ? 'estornado' : null]
+    .filter(Boolean)
+    .join(', ');
   return (
     <View style={styles.item}>
       <View accessible accessibilityLabel={rotulo} style={styles.linha}>
         <View style={styles.textos}>
           <Text style={styles.nome}>{nome}</Text>
+          {linhas.map((linha) => (
+            <Text key={linha} style={texto.corpo}>
+              {linha}
+            </Text>
+          ))}
           {sobre ? <Text style={texto.corpo}>{sobre}</Text> : null}
           <Text style={texto.pequeno}>{detalhe}</Text>
           {motivo ? <Text style={texto.pequeno}>{motivo}</Text> : null}

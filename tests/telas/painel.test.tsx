@@ -69,3 +69,11 @@ it('todos da Diretoria abrem as rifas', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Rifas' }));
   expect(mockIr).toHaveBeenCalledWith('/rifas');
 });
+
+it('todos da Diretoria abrem o histórico', async () => {
+  preparar('diretoria', null);
+  await render(<Painel />);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Histórico' }));
+  expect(mockIr).toHaveBeenCalledWith('/historico');
+});
