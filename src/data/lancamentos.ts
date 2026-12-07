@@ -68,10 +68,11 @@ export function useLancamentos(pessoaId: string) {
   return useQuery({ queryKey: ['lancamentos', pessoaId], queryFn: () => buscarLancamentos(pessoaId) });
 }
 
-/** Lançar ou estornar muda saldo, parcelas e lista da pessoa. */
+/** Lançar ou estornar muda saldo, parcelas e lista da pessoa, e o histórico. */
 function invalidarPessoa(cliente: ReturnType<typeof useQueryClient>, pessoaId: string) {
   void cliente.invalidateQueries({ queryKey: ['saldo', pessoaId] });
   void cliente.invalidateQueries({ queryKey: ['lancamentos', pessoaId] });
+  void cliente.invalidateQueries({ queryKey: ['historico'] });
 }
 
 export async function lancarPagamento({ pessoaId, valorCentavos }: { pessoaId: string; valorCentavos: number }) {
