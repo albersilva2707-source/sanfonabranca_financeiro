@@ -1,6 +1,6 @@
 // Lista de pessoas (só gestor): busca por nome no servidor e carrega de 50 em 50.
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,16 +9,7 @@ import { CampoTexto } from '@/components/CampoTexto';
 import { alvoToque, cores, espaco, texto } from '@/components/tema';
 import { usePessoas, type PessoaResumo } from '@/data/pessoas';
 import { ROTULO_PAPEL } from '@/lib/pessoa';
-
-/** Espera a pessoa parar de digitar antes de buscar no servidor. */
-function useValorAtrasado(valor: string, ms = 300): string {
-  const [atrasado, setAtrasado] = useState(valor);
-  useEffect(() => {
-    const t = setTimeout(() => setAtrasado(valor), ms);
-    return () => clearTimeout(t);
-  }, [valor, ms]);
-  return atrasado;
-}
+import { useValorAtrasado } from '@/lib/useValorAtrasado';
 
 export default function Usuarios() {
   const router = useRouter();
