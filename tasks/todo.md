@@ -12,7 +12,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Critérios de aceite:**
 - [x] `node --version` (LTS), `npm --version` e `git --version` funcionam no terminal: Node 26.14.0, npm 11.21.3, Git 2.56.1
 - [x] Docker Desktop instalado e rodando: Docker 29.10.1, `hello-world` executou
-- [ ] App **Expo Go** instalado em um celular de teste (ação do usuário)
+- [x] App **Expo Go** instalado em um celular de teste (Android)
 **Verificação:**
 - [x] Manual: os comandos acima respondem com uma versão
 **Dependências:** nenhuma
@@ -26,7 +26,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 ## T1: Criar o projeto Expo, configurar lint e testes, e criar `money.ts`
 **Descrição:** criar o app Expo com TypeScript e Expo Router, configurar ESLint e Jest, e criar `src/lib/money.ts` (centavos ↔ "R$ 1.234,56", e leitura do que o usuário digita).
 **Critérios de aceite:**
-- [ ] `npx expo start` abre uma tela inicial no Expo Go (pendente: depende do Expo Go no celular; o bundle Android já gera com `npx expo export`)
+- [x] `npx expo start` abre o app no Expo Go (conferido no celular, Expo Go, 10/12/2026)
 - [x] `formatarReais(123456) === "R$ 1.234,56"` e `lerReais("1.234,56") === 123456`
 - [x] Entradas inválidas são rejeitadas: vazio, negativo, mais de 2 casas decimais (`lerReais` devolve `null`; "10.50" também é recusado por ser ambíguo)
 **Verificação:**
@@ -55,11 +55,11 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Critérios de aceite:**
 - [x] E-mail cadastrado recebe o código (no Mailpit local, http://127.0.0.1:54324) e entra
 - [x] E-mail não cadastrado vê uma mensagem clara e não entra (critério 7d): recusado com `shouldCreateUser: false` e também com `enable_signup: false`, sem criar conta
-- [ ] Fechar e reabrir o app mantém a sessão (pendente: teste no celular; a sessão é persistida cifrada e o armazenamento tem testes)
+- [x] Fechar e reabrir o app mantém a sessão (conferido no celular, Expo Go, 10/12/2026)
 **Verificação:**
 - [x] Teste de tela do login com o Supabase simulado (4 testes) + regras puras (`src/lib/login.ts`, 15 testes) + armazenamento cifrado (4 testes)
 - [x] Script ponta a ponta contra o Supabase local: código chega sem link, brincante vê só a si, gestor vê todos, código errado e e-mail desconhecido recusados
-- [ ] Manual: entrar com os 3 papéis do seed e ver a área certa (pendente: Expo Go no celular)
+- [x] Manual: entrar com os 3 papéis do seed e ver a área certa (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T2
 **Arquivos:** `src/data/supabase.ts`, `src/data/armazenamentoSeguro.ts`, `src/data/auth.tsx`, `src/lib/login.ts`, `src/app/_layout.tsx`, `src/app/index.tsx`, `src/app/login.tsx`, `src/app/sem-conexao.tsx`, `src/app/(diretoria)/painel.tsx`, `src/app/(brincante)/meu-figurino.tsx`, `src/components/*`, `supabase/templates/codigo.html`
 **Tamanho:** M
@@ -74,7 +74,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Verificação:**
 - [x] Teste da Edge Function (gestor permitido; outros papéis negados): `npm run test:integracao` (15 testes, contra o Supabase local)
 - [x] Prova da segunda camada: sem a checagem na função, a RLS barra a gravação e o login criado é desfeito
-- [ ] Manual: cadastrar um brincante e entrar com ele no celular (pendente: Expo Go; o fluxo já é coberto pelo teste de integração)
+- [x] Manual: cadastrar um brincante e entrar com ele no celular (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T3
 **Arquivos:** `supabase/functions/cadastrar-pessoa/index.ts`, `src/app/(diretoria)/usuarios/{index,nova,[id]}.tsx`, `src/data/pessoas.ts`, `src/lib/pessoa.ts`, `src/components/SeletorPapel.tsx`, `tests/integracao/*`
 **Tamanho:** M
@@ -82,7 +82,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 
 ### ✅ Checkpoint 1
 - [x] Testes, typecheck e lint passam (59 unitários, 15 integração, 19 RLS)
-- [ ] Login funciona para os 3 papéis; e-mail desconhecido é barrado (automatizado contra o Supabase local; falta conferir no celular)
+- [x] Login funciona para os 3 papéis; e-mail desconhecido é barrado (automatizado econferido no celular, Expo Go, 10/12/2026)
 - [ ] Revisão com você antes da Fase 2
 
 ---
@@ -109,7 +109,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Diretoria vê os tipos, mas não edita
 **Verificação:**
 - [x] Teste RLS de `tipos_figurino` (pgTAP, 18 testes) + integração pela API
-- [ ] Manual: criar um tipo e atribuir a um brincante (pendente no celular)
+- [x] Manual: criar um tipo e atribuir a um brincante (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T2, T5
 **Arquivos:** `supabase/migrations/0002_tipos.sql`, `app/(diretoria)/figurinos/index.tsx`, `src/data/tipos.ts`, `tests/rls/tipos.test.ts`
 **Tamanho:** M
@@ -123,7 +123,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] O valor da view bate com o `src/domain/rateio.ts` para o mesmo conjunto de dados
 **Verificação:**
 - [x] Teste de paridade SQL × domínio (`tests/integracao/paridade-rateio.test.ts` + exemplo da spec em pgTAP)
-- [ ] Manual: lançar gastos e conferir a tela Figurinos (pendente no celular)
+- [x] Manual: lançar gastos e conferir a tela Figurinos (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T6
 **Arquivos:** `supabase/migrations/0003_gastos.sql`, `app/(diretoria)/gastos.tsx`, `app/(diretoria)/figurinos/[id].tsx`, `src/data/gastos.ts`, `tests/paridade/rateio.test.ts`
 **Tamanho:** M
@@ -139,7 +139,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] pgTAP: RPC só para gestor, motivo obrigatório, não estorna duas vezes, views ignoram estornados, UPDATE/DELETE direto continuam recusados (`estorno_gastos.test.sql`, 22 testes)
 - [x] Paridade SQL × domínio continua passando com gastos estornados no banco
 - [x] Tela: confirmar o estorno pedindo o motivo; filtro da lista mostra ou esconde estornados
-- [ ] Manual: lançar um gasto errado, estornar e conferir a tela Figurinos (pendente no celular)
+- [x] Manual: lançar um gasto errado, estornar e conferir a tela Figurinos (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T7
 **Arquivos:** `supabase/migrations/0004_estorno_gastos.sql`, `supabase/tests/database/estorno_gastos.test.sql`, `src/lib/gasto.ts`, `src/data/gastos.ts`, `src/components/ItemGasto.tsx`, `src/app/(diretoria)/gastos/[id].tsx`
 **Tamanho:** M
@@ -155,7 +155,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Verificação:**
 - [x] Testes SQL dos triggers e da RPC (`supabase/tests/database/fechamento.test.sql`, 26 testes) + integração sem fechar de verdade (`tests/integracao/fechamento.test.ts`)
 - [x] Fechar no banco local com um gasto lançado ao mesmo tempo: o gasto espera o fechamento e entra como extra
-- [ ] Manual: fechar pelo app e tentar lançar um gasto (pendente no celular)
+- [x] Manual: fechar pelo app e tentar lançar um gasto (conferido no celular, Expo Go, 10/12/2026). Achou um bug: fechar pela API falhava (safeupdate recusa UPDATE sem WHERE); corrigido na migração 0016, com teste de integração que fecha pela API
 **Dependências:** T7b
 **Arquivos:** `supabase/migrations/0005_fechamento.sql`, `src/app/(diretoria)/fechar-rateio.tsx`, `src/data/rateio.ts`, `src/lib/fechamento.ts`, `src/components/AvisoRateioFechado.tsx`
 **Tamanho:** M
@@ -168,7 +168,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] A sobra de arredondamento aparece (critério 2c)
 **Verificação:**
 - [x] Teste de tela com dados fixos (`tests/telas/relatorio.test.tsx`) + regra pura (`tests/relatorio.test.ts`) + pgTAP da view (`relatorio.test.sql`, 8 testes) + integração (somas da view = gastos não estornados)
-- [ ] Manual: conferir os números com a tela de Gastos (pendente no celular)
+- [x] Manual: conferir os números com a tela de Gastos (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T8
 **Arquivos:** `supabase/migrations/0006_relatorio_view.sql`, `supabase/migrations/0007_rateio_congelado.sql`, `src/app/(diretoria)/relatorio.tsx`, `src/data/relatorio.ts`, `src/lib/relatorio.ts`
 **Tamanho:** S
@@ -203,7 +203,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Gestor edita um vencimento; Diretoria só vê
 **Verificação:**
 - [x] Testes da RPC e de RLS (`parcelas.test.sql`, 29 testes) + integração pela API (rateio aberto: recusa) + testes de tela (`tests/telas/brincante.test.tsx`)
-- [ ] Manual: parcelar um brincante (pendente no celular)
+- [x] Manual: parcelar um brincante (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T8, T10
 **Arquivos:** `supabase/migrations/0008_parcelas.sql`, `src/app/(diretoria)/brincantes/[id].tsx`, `src/data/parcelas.ts`, `src/lib/parcela.ts`, `src/domain/parcelas.ts` (`valoresDasParcelas`)
 **Tamanho:** M
@@ -218,7 +218,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Verificação:**
 - [x] Teste de paridade: `saldo_brincante` (SQL) = `src/domain/saldo.ts` (`tests/integracao/paridade-saldo.test.ts`; tirar o filtro de estorno da view derruba o teste)
 - [x] Testes de RLS e dos triggers (`lancamentos.test.sql`, 38 testes) + testes de tela (detalhe do brincante e Lançar)
-- [ ] Manual: pagar e estornar no celular
+- [x] Manual: pagar e estornar no celular (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T11
 **Arquivos:** `supabase/migrations/0009_lancamentos.sql`, `src/app/(diretoria)/lancar.tsx`, `src/app/(diretoria)/brincantes/[id].tsx`, `src/data/lancamentos.ts`, `src/lib/lancamento.ts`, `src/components/ItemLancamento.tsx`, `tests/integracao/paridade-saldo.test.ts`
 **Tamanho:** M
@@ -231,7 +231,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Isenção total zera o restante; sem motivo, não salva (critério 5): recusado pela RPC (22023), pela constraint (até com service_role) e pelo formulário
 **Verificação:**
 - [x] Testes das RPCs (`abatimentos.test.sql`, 33 testes) + paridade com ajuda braçal e isenção em R$ + testes de tela (Lançar e detalhe do brincante)
-- [ ] Manual: lançar os dois tipos (pendente no celular)
+- [x] Manual: lançar os dois tipos (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0010_abatimentos.sql`, `app/(diretoria)/lancar.tsx`, `src/data/lancamentos.ts`
 **Tamanho:** S
@@ -246,7 +246,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Divisão R$ 30 + R$ 20 funciona; somas de R$ 49 ou R$ 51 são recusadas no app e no banco (critério 4c): app (`rifa.test.ts`, telas Lançar e detalhe) e banco (QFE14)
 **Verificação:**
 - [x] Testes das RPCs (incluindo soma inválida chamada direto no banco): `rifas.test.sql` + integração `tests/integracao/rifas.test.ts` (rodados de novo depois do app: pgTAP 288/288, integração 36/36)
-- [ ] Manual: lançar, dividir e trocar (pendente no celular)
+- [x] Manual: lançar, dividir e trocar (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0011_rifas.sql`, `app/(diretoria)/rifas/{index,editar,[id]}.tsx`, `app/(diretoria)/lancar.tsx`, `src/components/EditorDivisao.tsx`, `src/data/rifas.ts`, `src/lib/rifa.ts`, `src/domain/divisao.ts`
 **Tamanho:** M
@@ -269,7 +269,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Mostra corretamente o estado "rateio ainda aberto" (valor provisório)
 **Verificação:**
 - [x] Teste de tela (`tests/telas/meu-figurino.test.tsx`, 9 testes)
-- [ ] Manual: entrar como brincante do seed (pendente no celular)
+- [x] Manual: entrar como brincante do seed (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0012_debito_provisorio.sql`, `app/(brincante)/meu-figurino.tsx`, `src/components/ProgressoPagamento.tsx`, `src/components/ItemParcela.tsx`
 **Tamanho:** S
@@ -281,10 +281,10 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 **Critérios de aceite:**
 - [x] O estorno aparece ligado ao lançamento original (nos dois sentidos): `historico.test.sql`, integração `tests/integracao/historico.test.ts` e teste de tela
 - [x] O brincante não consegue filtrar para outro brincante (a RLS garante): pgTAP e integração (filtrar pelo João devolve vazio para a Maria); a tela do brincante nem oferece o filtro e sempre pede o próprio id
-- [ ] A rolagem com 1.000 lançamentos de seed fica fluida: no banco, cada página de 30 leva de 2 a 14 ms com ~1.090 lançamentos; falta ver a rolagem no celular
+- [x] A rolagem com 1.000 lançamentos de seed fica fluida: no banco, cada página de 30 leva de 2 a 14 ms com ~1.090 lançamentos; no celular, fluida com 1.034 (conferido no celular, Expo Go, 10/12/2026)
 **Verificação:**
 - [x] Teste de tela com filtros (`tests/telas/historico.test.tsx`, 8 testes)
-- [ ] Manual: rolar o histórico com o seed grande (`supabase/seeds/historico_grande.sql`; pendente no celular)
+- [x] Manual: rolar o histórico com o seed grande (`supabase/seeds/historico_grande.sql`) (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0013_historico.sql`, `app/historico.tsx`, `src/data/historico.ts`, `src/lib/historico.ts`, `src/components/ItemLancamento.tsx`, `supabase/seeds/historico_grande.sql`
 **Tamanho:** M
@@ -299,7 +299,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] Os totais do painel batem com o relatório e com a soma dos saldos: o total gasto é o total geral do próprio relatório (`montarRelatorio`); arrecadado e a receber vêm somados da `saldo_brincante` (pgTAP confere com a soma)
 **Verificação:**
 - [x] Teste de tela do painel (`tests/telas/painel.test.tsx`), da lista (`brincantes.test.tsx`) e da inativação (`brincante.test.tsx`)
-- [ ] Manual: inativar um brincante e conferir o saldo (pendente no celular)
+- [x] Manual: inativar um brincante e conferir o saldo (conferido no celular, Expo Go, 10/12/2026)
 **Dependências:** T12
 **Arquivos:** `supabase/migrations/0014_painel.sql`, `app/(diretoria)/painel.tsx`, `app/(diretoria)/brincantes/index.tsx`, `app/(diretoria)/brincantes/[id].tsx`, `src/data/painel.ts`, `src/data/brincantes.ts`, `supabase/seeds/brincantes_grande.sql`
 **Tamanho:** M
@@ -314,7 +314,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 - [x] O figurinista (gestor) faz tudo que o tesoureiro-chefe faz (critério 7c)
 **Verificação:**
 - [x] `npm run test:rls` cobre todas as tabelas e RPCs
-- [ ] Manual: navegar como Diretoria (consulta) sem ver nenhum botão de edição
+- [x] Manual: navegar como Diretoria (consulta) sem ver nenhum botão de edição (conferido no celular, Expo Go, 10/12/2026)
 **Notas:** `supabase/tests/database/rls_auditoria.test.sql` (93 asserções): catálogo (RLS em toda tabela, views security_invoker, nada para anon, search_path fixo, listas exatas de RPCs e colunas graváveis por authenticated — objeto novo sem grant explícito quebra o teste), brincante × outro brincante em cada tabela/view/RPC, Diretoria lendo tudo e recusada em todo insert/update/delete/RPC, figurinista fazendo todas as ações de gestor, gestor inativo sem poderes, anon sem acesso. `tests/integracao/rls.test.ts` repete o essencial pela API. Migration 0015 revoga EXECUTE de duas funções de trigger e os privilégios padrão do schema public. No app, `ehGestor` (= `is_gestor()`: gestor **ativo**) e `SoGestor` substituem `papel === 'gestor'` repetido.
 **Decisão para revisar:** o brincante beneficiado por uma venda de rifa vê a linha dessa venda (com o id de quem vendeu, sem o nome), porque é a origem do próprio crédito. Rifas (nome e valor do bilhete) e a data de fechamento do rateio são visíveis a todos.
 **Dependências:** T13, T14, T15, T16, T17
@@ -323,7 +323,7 @@ Comandos de verificação padrão: `npm test`, `npx tsc --noEmit`, `npm run lint
 
 ### ✅ Checkpoint 4
 - [ ] Critérios 7, 7b, 7c e 7d passando
-- [ ] Fluxo completo testado no Expo Go: cadastro → gastos → fechamento → parcelas → pagamentos → histórico
+- [x] Fluxo completo testado no Expo Go: cadastro → gastos → fechamento → parcelas → pagamentos → histórico (roteiro `tasks/roteiro-celular.md`, 10/12/2026)
 - [ ] Revisão com você
 
 ---

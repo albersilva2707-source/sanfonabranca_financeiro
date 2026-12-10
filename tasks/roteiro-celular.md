@@ -87,7 +87,8 @@ Como **tesoureiro**:
 Como **tesoureiro**:
 
 - [ ] Painel → **Fechar rateio**. A tela lista Dama 2 × R$ 285,17 e Cavalheiro 1 × R$ 180,17,
-      e avisa que não dá para reabrir. Confirme.
+      e avisa que não dá para reabrir. Digite `FECHAR` no campo de confirmação (o botão só
+      libera depois disso) → **Fechar rateio**.
 - [ ] Painel: "Rateio fechado em …", sem nenhuma opção de reabrir.
 - [ ] **Gastos** → **Lançar gasto**: `Pipoca`, Alimentação, R$ 100,00 → **Salvar**.
 - [ ] **Figurinos**: os valores **não mudam** (Dama R$ 285,17, Cavalheiro R$ 180,17).
