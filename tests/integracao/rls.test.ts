@@ -29,10 +29,35 @@ describe('brincante (Maria) pedindo dados do João direto na API', () => {
     expect(data).toEqual([]);
   });
 
-  it.each(['gastos', 'rateio_base', 'vendas_rifa_resumo', 'painel_totais'])('%s volta vazio', async (tabela) => {
+  it.each(['gastos', 'rateio_base', 'painel_totais'])('%s volta vazio', async (tabela) => {
     const { data, error } = await maria.from(tabela).select('*');
     expect(error).toBeNull();
     expect(data).toEqual([]);
+  });
+
+  // Maria vê as vendas de rifa que ela mesma fez (ver rifas.test.ts), então aqui o
+  // teste cria uma venda do João e confere que só a Diretoria a enxerga.
+  it('vendas_rifa_resumo não mostra a venda do João', async () => {
+    const { cliente: gestor } = await entrar('tesoureiro@sanfona.test');
+    const rifa = await gestor
+      .from('rifas')
+      .insert({ nome: `Rifa RLS ${Date.now()}`, valor_bilhete_centavos: 1000 })
+      .select('id')
+      .single();
+    expect(rifa.error).toBeNull();
+    const venda = await gestor.rpc('lancar_venda_rifa', {
+      p_rifa: rifa.data!.id,
+      p_vendedor: JOAO,
+      p_quantidade: 1,
+      p_divisao: null,
+    });
+    expect(venda.error).toBeNull();
+
+    const daDiretoria = await diretoria.from('vendas_rifa_resumo').select('id').eq('id', venda.data);
+    expect(daDiretoria.data).toEqual([{ id: venda.data }]);
+    const daMaria = await maria.from('vendas_rifa_resumo').select('id').eq('vendedor_id', JOAO);
+    expect(daMaria.error).toBeNull();
+    expect(daMaria.data).toEqual([]);
   });
 
   it('o saldo sem filtro traz só o dela', async () => {
