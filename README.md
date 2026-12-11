@@ -63,7 +63,7 @@ npx supabase db reset       # volta o banco local ao seed
 
 ## Produção: primeira vez
 
-Ordem: Supabase → e-mail (Resend) → Auth → primeiro gestor → build do app. Os comandos usam
+Ordem: Supabase → e-mail (Gmail) → Auth → primeiro gestor → build do app. Os comandos usam
 o CLI do projeto (`npx supabase`, `npx eas-cli@latest`). No PowerShell do Windows, escreva
 `npx.cmd` no lugar de `npx` (a política de scripts bloqueia o `npx.ps1`).
 
@@ -88,25 +88,30 @@ vão para o banco **local** se não levarem `--remote`.
 3. Em **Project Settings → API Keys**, copie a **Project URL** e a **publishable key**
    (`sb_publishable_...`). A **secret key** não sai do painel.
 
-### 2. E-mail com o código (Resend)
+### 2. E-mail com o código (Gmail, grátis)
 
-1. Crie a conta em https://resend.com e adicione o domínio da quadrilha
-   (ex.: `sanfonabranca.com.br`). Cadastre no DNS os registros que o Resend mostrar
-   (SPF e DKIM) e espere o domínio ficar **Verified**.
-2. Crie uma API key com permissão **Sending access**, só para esse domínio.
+O projeto é mantido sem custo: sem domínio próprio, o código sai de um Gmail criado só para
+o app (limite do Google: cerca de 500 e-mails por dia).
+
+1. Crie um Gmail para a quadrilha e ligue a verificação em duas etapas
+   (https://myaccount.google.com/security).
+2. Gere uma **senha de app** em https://myaccount.google.com/apppasswords, logado **nesse**
+   Gmail. O Google mostra 16 letras em blocos; use-as **sem espaços**.
 3. No Supabase, **Authentication → Emails → SMTP Settings**, ligue o SMTP próprio:
 
    | Campo | Valor |
    |---|---|
-   | Sender email | `nao-responda@<domínio>` |
+   | Sender email | o Gmail da quadrilha |
    | Sender name | `Quadrilha Sanfona Branca` |
-   | Host | `smtp.resend.com` |
+   | Host | `smtp.gmail.com` |
    | Port | `465` |
-   | Username | `resend` |
-   | Password | a API key do Resend |
+   | Username | o Gmail da quadrilha (igual ao Sender email) |
+   | Password | a senha de app |
 
-   (Confira os valores em https://resend.com/docs/send-with-smtp.) A API key fica só no
-   painel do Supabase; não vai para o repositório nem para o app.
+   A senha de app fica só no painel do Supabase; não vai para o repositório nem para o app.
+   Erro `535 ... Username and Password not accepted` nos logs do Auth
+   (`npx supabase logs --remote --service auth`) é senha com espaços, senha normal no lugar
+   da de app, ou senha gerada em outra conta Google.
 
 ### 3. Auth (igual ao `supabase/config.jsonc`)
 
@@ -196,7 +201,7 @@ financeiros nunca são apagados (o banco recusa).
 |---|---|---|---|
 | URL do projeto e chave publicável | `.env.local` (local) e variáveis do Expo | não | sim, é pública |
 | Chave secreta / service_role | só no painel do Supabase (a Edge Function recebe sozinha) | **nunca** | **nunca** |
-| API key do Resend | só no SMTP do Supabase | **nunca** | **nunca** |
+| Senha de app do Gmail | só no SMTP do Supabase | **nunca** | **nunca** |
 | Senha do banco | gerenciador de senhas | **nunca** | **nunca** |
 
 `.gitignore` exclui todo `.env*` menos o `.env.example`. A proteção dos dados é a RLS no banco
