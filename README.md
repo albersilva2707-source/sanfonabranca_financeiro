@@ -64,7 +64,11 @@ npx supabase db reset       # volta o banco local ao seed
 ## Produção: primeira vez
 
 Ordem: Supabase → e-mail (Resend) → Auth → primeiro gestor → build do app. Os comandos usam
-o CLI do projeto (`npx supabase`, `npx eas-cli@latest`).
+o CLI do projeto (`npx supabase`, `npx eas-cli@latest`). No PowerShell do Windows, escreva
+`npx.cmd` no lugar de `npx` (a política de scripts bloqueia o `npx.ps1`).
+
+O CLI do Supabase é a versão 3: comandos de banco (`db push`, `db dump`, `migration list`)
+vão para o banco **local** se não levarem `--remote`.
 
 ### 1. Supabase
 
@@ -73,10 +77,11 @@ o CLI do projeto (`npx supabase`, `npx eas-cli@latest`).
 2. No terminal:
 
    ```bash
-   npx supabase login
-   npx supabase link --project-ref <ref-do-projeto>
-   npx supabase db push                               # aplica supabase/migrations
+   npx supabase login --token <token>                 # token em supabase.com/dashboard/account/tokens
+   npx supabase link <ref-do-projeto>                 # pede a senha do banco
+   npx supabase db push --remote                      # aplica supabase/migrations na nuvem
    npx supabase functions deploy cadastrar-pessoa
+   npx supabase migration list --remote               # confere: Local e Remote iguais
    ```
 
    Não rode o `seed.sql` em produção: ele cria usuários de teste.
@@ -175,9 +180,9 @@ Os brincantes instalam o **TestFlight** e entram pelo convite.
 ## Produção: atualizar
 
 1. Rode todos os testes (acima).
-2. Antes de mudar o banco, guarde uma cópia: `npx supabase db dump --data-only -f backup.sql`
+2. Antes de mudar o banco, guarde uma cópia: `npx supabase db dump --remote --data-only -f backup.sql`
    (arquivo fora do repositório; ele tem dados pessoais).
-3. `npx supabase db push` e, se a função mudou, `npx supabase functions deploy cadastrar-pessoa`.
+3. `npx supabase db push --remote` e, se a função mudou, `npx supabase functions deploy cadastrar-pessoa`.
 4. Novo APK: `npx eas-cli@latest build --platform android --profile preview` e mande o link.
 
 As migrations só andam para frente: para desfazer uma, escreva outra migration. Lançamentos
